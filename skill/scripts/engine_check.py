@@ -65,6 +65,7 @@ FEATURE_RULES = {
     "battlefield_move_from_triggers": ["Core 190.6.a", "Core 190.6.b", "Core 448.1"],
     # package 25: a Battlefield's "At the start of each player's first Beginning Phase", and its increase of the Victory Score
     "battlefield_beginning_phase_triggers": ["Core 315.2.a", "Core 190.6.a", "Core 190.6.b"],
+    "battlefield_chosen_here_triggers": ["Core 383.4.b", "Core 355.10", "Core 190.6.a", "Core 190.6.b"],
     "victory_score_increase": ["Core 194.3.a", "Core 194.2", "Core 473.1.b", "Core 432.3.c"],
     "open_battlefield_permission": ["Core 355.2.a–355.2.b", "Core 170.11.c"],
     # DP-95: one more place a card may enter. "occupied" is 170.11.a - a Unit
@@ -207,7 +208,7 @@ KIND_CONFIG = {
     "standard_move": {
         "component": ("standard_move", STANDARD_MOVE_VERSION),
         "coverage": "standard_move_v1",
-        "supported": ["standard_move", "ganking", "move_triggers", "bounded_cleanup", "watched_triggers", "battlefield_move_from_triggers"],
+        "supported": ["standard_move", "ganking", "move_triggers", "bounded_cleanup", "watched_triggers", "battlefield_move_from_triggers", "battlefield_chosen_here_triggers"],
         "unsupported": ["non_standard_moves", "invalid_destination_catalog", "combat_moves", "complete_game", "complete_legality"],
     },
     # ADR-0009: control, Conquer, Hold and scoring over the timing/effect pair.

@@ -1,9 +1,9 @@
 {
   "schema_version": "r5a-report.v1",
   "identity": {
-    "manifest_id": "capability-manifest:874ba88412223255cfd6d762",
-    "capability_set_id": "sha256:874ba88412223255cfd6d7629607481d171ddccc6e0e12bfac5ba5ae92091189",
-    "implementation_identity": "sha256:ed80dd5faf676963e24435b2e41c1ce1f3b6197ca7bd5ebb15b4cd016728b6c1",
+    "manifest_id": "capability-manifest:51ad5962f30f7e8624b025b3",
+    "capability_set_id": "sha256:51ad5962f30f7e8624b025b357728592eaed6a0dabbae296dd8ae5a836443e98",
+    "implementation_identity": "sha256:398236a12ab7efd71d629864ea1f5056156566909d5a177667b72ae44eef62ed",
     "ruleset": {
       "core": "2026-10-09",
       "faq_as_of": "2026-08-14"
@@ -124,9 +124,9 @@
     }
   },
   "locator_exercise": {
-    "declared_locators": 375,
+    "declared_locators": 377,
     "exactly_cited_declared_locators": 29,
-    "exact_ratio": 0.0773,
+    "exact_ratio": 0.0769,
     "exact_matches": [
       "Core 124",
       "Core 308.1.a",
@@ -262,6 +262,7 @@
       "Core 354–358",
       "Core 355.1",
       "Core 355.1.a",
+      "Core 355.10",
       "Core 355.10.a",
       "Core 355.10.b",
       "Core 355.10.c",
@@ -315,6 +316,7 @@
       "Core 383.3.b.1",
       "Core 383.3.c–383.3.d.1",
       "Core 383.3.e",
+      "Core 383.4.b",
       "Core 383.4.c",
       "Core 383.4.c–383.4.d",
       "Core 383.4.e.2.b",
@@ -1026,5 +1028,5 @@
       ]
     }
   ],
-  "report_hash": "sha256:99bc158f78a882279b0e8e4ce13b46231797e54852e7e89445a5d2e769940be1"
+  "report_hash": "sha256:cbe44496db6272771ffd9bf8623503708d9cefe69b5a5703c402ce3cd3e8cdaf"
 }

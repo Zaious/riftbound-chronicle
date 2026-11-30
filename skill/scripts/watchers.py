@@ -146,7 +146,12 @@ FUNCTIONS_FROM_ZONES = {"trash"}
 # event of a Unit whose location before was this Battlefield. The descriptor names no controller:
 # the Battlefield's controller controls it when it triggers (Core 190.6.a), or, uncontrolled, the
 # Turn Player (190.6.b).
-BATTLEFIELD_WATCH_FIELDS = {"move_from_triggers": {"kinds": ["moved"], "object_kind": "unit"}}
+# Package 25 (The Dreaming Tree): "When a player chooses a friendly unit here with a spell for the first time each turn" -
+# a `targeted` event a spell made, of a Unit at this Battlefield its chooser controls (Core 383.4.b, 355.10), the first that
+# player's spell makes of it this turn, counted per Battlefield identity and player; the chooser is the trigger's "they"
+# (noted_player)
+BATTLEFIELD_WATCH_FIELDS = {"move_from_triggers": {"kinds": ["moved"], "object_kind": "unit"},
+                            "chosen_here_triggers": {"kinds": ["targeted"], "object_kind": "unit"}}
 # "each": one trigger per matching event (Core 383.3.a); "one_or_more": one per batch of
 # simultaneous events however many match ("When you stun one or more enemy units").
 # "one_per_action" (2026-10-06, package 9, GPT 2026-10-07 on Volibear - Imposing): one per game ACTION among the
@@ -920,7 +925,8 @@ def schedule_live(state: dict[str, Any], events: list[dict[str, Any]], *, turn_i
                 if descriptor.get("effect_program_hash"):
                     entry["effect_program_hash"] = descriptor["effect_program_hash"]
                 scheduled.append(entry)
-    scheduled += _battlefield_watches(state, events, batch_label=batch_label, turn_player=turn_player)
+    scheduled += _battlefield_watches(state, events, batch_label=batch_label, turn_player=turn_player, turn_id=turn_id,
+                                      occurrences=occurrences)
     # 2026-10-08 package 10 (Noxian Guillotine, Imperial Decree): delayed triggers waiting for an EVENT are matched in
     # real play, batch by batch, as watchers are; one that fires once is spent, one that expired or lost its bound object
     # is dropped (Core 124, 317.2); a delayed trigger waiting for a moment of the turn is not touched here
@@ -958,7 +964,7 @@ def batch_with_same_action(watch_triggers: list[dict[str, Any]], events: list[di
 
 
 def _battlefield_watches(state: dict[str, Any], events: list[dict[str, Any]], *, batch_label: str,
-                         turn_player: str | None) -> list[dict[str, Any]]:
+                         turn_player: str | None, turn_id: str, occurrences: dict[str, Any]) -> list[dict[str, Any]]:
     """2026-09-28: a Battlefield's own watches (BATTLEFIELD_WATCH_FIELDS) - "When a unit moves from
     here": one trigger per Unit whose Move left this Battlefield (Core 383.3.a), its source the
     Battlefield, its controller the Battlefield's controller as the trigger is scheduled (Core
@@ -978,8 +984,23 @@ def _battlefield_watches(state: dict[str, Any], events: list[dict[str, Any]], *,
             obj_kind = lambda e: e.get("object_kind") or ((state.get("objects") or {}).get(e.get("object")) or {}).get("kind")
             matched = [event for event in events if event.get("kind") in fixed["kinds"]
                        and event.get("location_before") == here and obj_kind(event) == fixed["object_kind"]]
+            if field == "chosen_here_triggers":
+                matched = [event for event in matched if event.get("chosen_by") == "spell" and event.get("actor")
+                           and event.get("controller") == event.get("actor")]
             if not matched:
                 continue
+            if field == "chosen_here_triggers":
+                # one per player whose first choosing here this turn this is, however many Units that one choosing names
+                first: list[dict[str, Any]] = []
+                for event in matched:
+                    key = (f"{battlefield_identity(state, battlefield_id) or battlefield_id + '@0'}|{field}|{event['actor']}|"
+                           f"{turn_id}")
+                    if not occurrences.get(key):
+                        first.append(event)
+                    occurrences[key] = int(occurrences.get(key, 0)) + 1
+                matched = first
+                if not matched:
+                    continue
             controller = battlefield.get("controller") or turn_player
             if controller is None:
                 raise WatchUnsupported(
@@ -994,6 +1015,8 @@ def _battlefield_watches(state: dict[str, Any], events: list[dict[str, Any]], *,
                     entry["source_identity"] = identity
                     if descriptor.get("effect_program_hash"):
                         entry["effect_program_hash"] = descriptor["effect_program_hash"]
+                    if field == "chosen_here_triggers":
+                        entry["noted_player"] = event["actor"]
                     scheduled.append(entry)
     return scheduled
 

@@ -1584,7 +1584,7 @@ def validate_state_uncached(state: Any) -> list[str]:
         # 2026-09-28: and its "When a unit moves from here" (watchers.BATTLEFIELD_WATCH_FIELDS)
         # package 25: and its "At the start of each player's first Beginning Phase" (turn_cycle._phase_triggers)
         for trigger_field in ("attack_triggers", "defend_triggers", "conquer_triggers", "hold_triggers", "move_from_triggers",
-                              "beginning_phase_triggers"):
+                              "beginning_phase_triggers", "chosen_here_triggers"):
             triggers = battlefield.get(trigger_field, [])
             if not isinstance(triggers, list):
                 errors.append(f"battlefields.{battlefield_id}.{trigger_field} must be an array")
@@ -5501,7 +5501,7 @@ COPIED_PLAY_ONLY_FIELDS = {"unique", "hidden", "hide_alternative_energy", "optio
 COPIED_REPLACEMENT_FIELD = "printed_replacements"
 # what no unit prints, or what is not a unit's own text - and the two printed fields whose second instance no rule or
 # model settles (see COPIED_SAME_TWICE_FIELDS): a copy of a card carrying it is refused by name
-COPY_UNMODELLED_FIELDS = {"combat_tie_replacement", "move_from_triggers", "effect_text", "effect_text_copy", "facedown",
+COPY_UNMODELLED_FIELDS = {"combat_tie_replacement", "move_from_triggers", "chosen_here_triggers", "effect_text", "effect_text_copy", "facedown",
                           "equipment_bonus_multiplier", "has_exhaust_abilities_of"}
 
 

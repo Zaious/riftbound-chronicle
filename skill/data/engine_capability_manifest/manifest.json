@@ -1,10 +1,10 @@
 {
   "schema_version": "engine-capability-manifest.v1",
-  "manifest_id": "capability-manifest:874ba88412223255cfd6d762",
-  "capability_set_id": "sha256:874ba88412223255cfd6d7629607481d171ddccc6e0e12bfac5ba5ae92091189",
+  "manifest_id": "capability-manifest:51ad5962f30f7e8624b025b3",
+  "capability_set_id": "sha256:51ad5962f30f7e8624b025b357728592eaed6a0dabbae296dd8ae5a836443e98",
   "implementation": {
     "kind": "source_sha256",
-    "value": "sha256:ed80dd5faf676963e24435b2e41c1ce1f3b6197ca7bd5ebb15b4cd016728b6c1",
+    "value": "sha256:398236a12ab7efd71d629864ea1f5056156566909d5a177667b72ae44eef62ed",
     "files": [
       {
         "path": "rules_core.py",
@@ -12,7 +12,7 @@
       },
       {
         "path": "effect_ir.py",
-        "sha256": "sha256:e2038c6639ba153b1e4071d83398fa3df8f3fdc7fd6c6f36ceb5c6658229d2b1"
+        "sha256": "sha256:b4799c77d0e1ef8ef05371f1abaf250f11ab7a6566794e7a33f6dd8427798b60"
       },
       {
         "path": "resolution_bridge.py",
@@ -20,7 +20,7 @@
       },
       {
         "path": "engine_check.py",
-        "sha256": "sha256:895a9274b01f6d8c70513dc3bd7e34484ae4bb7ca4015fb00548fb4860733b0f"
+        "sha256": "sha256:89b6c591ef6d143b7af09e21a5288d8555021b4221cb330cb32bf4271750780e"
       },
       {
         "path": "combat.py",
@@ -334,7 +334,8 @@
         "move_triggers",
         "bounded_cleanup",
         "watched_triggers",
-        "battlefield_move_from_triggers"
+        "battlefield_move_from_triggers",
+        "battlefield_chosen_here_triggers"
       ],
       "unsupported_scope": [
         "non_standard_moves",
@@ -1189,6 +1190,15 @@
       ]
     },
     {
+      "id": "battlefield_chosen_here_triggers",
+      "rule_locators": [
+        "Core 383.4.b",
+        "Core 355.10",
+        "Core 190.6.a",
+        "Core 190.6.b"
+      ]
+    },
+    {
       "id": "battlefield_control_resolution",
       "rule_locators": [
         "Core 190.4",
@@ -1845,6 +1855,7 @@
     "Core 354–358",
     "Core 355.1",
     "Core 355.1.a",
+    "Core 355.10",
     "Core 355.10.a",
     "Core 355.10.b",
     "Core 355.10.c",
@@ -1899,6 +1910,7 @@
     "Core 383.3.b.1",
     "Core 383.3.c–383.3.d.1",
     "Core 383.3.e",
+    "Core 383.4.b",
     "Core 383.4.c",
     "Core 383.4.c–383.4.d",
     "Core 383.4.e.2.b",

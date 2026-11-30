@@ -85,6 +85,9 @@ jobs:
       - name: "A unit moved with a friendly unit that moves from its location (Core 383.2.c, 359.3.f.3)"
         run: python3 skill/scripts/check_move_with_it.py
 
+      - name: "A Battlefield where a player chooses their own unit with a spell, the first time each turn (Core 383.4.b, 190.6)"
+        run: python3 skill/scripts/check_chosen_here.py
+
       - name: Resource conversion - any amount of Energy or Power paid, that much added (Core 204.3.a, 430)
         run: python3 skill/scripts/check_resource_conversion.py
 
@@ -1373,6 +1376,7 @@ jobs:
           python3 "$REPO/skill/scripts/check_victory_score_increase.py"
           python3 "$REPO/skill/scripts/check_first_beginning_phase.py"
           python3 "$REPO/skill/scripts/check_move_with_it.py"
+          python3 "$REPO/skill/scripts/check_chosen_here.py"
           python3 "$REPO/skill/scripts/check_resource_conversion.py"
           python3 "$REPO/skill/scripts/check_equipment_each_give.py"
           python3 "$REPO/skill/scripts/check_conquered_only.py"

@@ -1477,6 +1477,14 @@ LITERAL = [
       "Score trigger from conquering or holding it; control is established as usual."),
      ["Players can't score here until their third turn."],
      ["players can't score here", "you can't score here until your third turn", "players can't score until their third turn"]),
+    # package 25 (Aspirant's Climb): a card effect altering the Victory Score (Core 194.3.a), a Battlefield's own passive
+    ("increase_the_points_needed_to_win_by_n", r"increase the points needed to win the game by (?P<n>\d+)",
+     ["Core 194.3", "Core 194.3.a", "Core 365.1"], "passive", ["victory_score"],
+     ("A Battlefield's printed increase of the Victory Score, for every player, while it is in the game: the Mode of Play's "
+      "own plus N, read wherever the Victory Score is."),
+     ["Increase the points needed to win the game by 1."],
+     ["increase the points needed to win the game", "increase the points an opponent needs to win the game by 1",
+      "decrease the points needed to win the game by 1"]),
     # set 2 package A2 (Perched Grimwyrm): the card's only legal location, a Battlefield its player conquered this turn
     ("play_me_only_to_a_battlefield_you_conquered_this_turn", r"play me only to a battlefield you conquered this turn",
      ["Core 355.2", "Core 471.1"], "passive", ["move_restriction"],
@@ -2361,6 +2369,13 @@ WRAPPERS = [
      ["at the start of your beginning phase, draw 1 if you control a facedown card at a battlefield",
       "at the start of your beginning phase, if you control a unit at a battlefield, draw 1",
       "at the start of each player's beginning phase, if you control a facedown card at a battlefield, draw 1"]),
+    # package 25 (The Arena's Greatest, Obelisk of Power): a Battlefield's own, once for each player (Core 190.6.b)
+    ("at_the_start_of_each_players_first_beginning_phase",
+     r"at (?:the )?start of each player's first beginning phase, (?P<inner>.+)",
+     ["Core 315.2.a", "Core 383.1", "Core 190.6.a", "Core 190.6.b"], ["battlefield_beginning_phase_triggers"],
+     ["At the start of each player's first Beginning Phase, draw 1."],
+     ["at the start of each player's beginning phase, draw 1", "at the start of your first beginning phase, draw 1",
+      "at the start of each player's first main phase, draw 1"]),
     ("at_the_start_of_your_beginning_phase", r"at (?:the )?start of your beginning phase, (?P<inner>.+)",
      ["Core 315.2.a", "Core 315.2.a.1", "Core 383.1"], ["beginning_phase_triggers"],
      ["At the start of your Beginning Phase, draw 1.", "At start of your Beginning Phase, draw 1."],
@@ -2461,6 +2476,12 @@ WRAPPERS = [
      ["When a unit you control becomes [Mighty], draw 1.", "When one of your units becomes [Mighty], draw 1."],
      ["when a unit becomes [mighty], draw 1", "when an enemy unit becomes [mighty], draw 1",
       "when a unit you control is [mighty], draw 1"]),
+    # package 25 (Stealthy Pursuer): another friendly Unit's Move away from where the source is
+    ("when_a_friendly_unit_moves_from_my_location", r"when a friendly unit moves from my location, (?P<inner>.+)",
+     ["Core 383.1", "Core 383.2.c", "Core 448.1", "Core 449.1"], ["event_triggers"],
+     ["When a friendly unit moves from my location, draw 1."],
+     ["when a unit moves from my location, draw 1", "when a friendly unit moves to my location, draw 1",
+      "when an enemy unit moves from my location, draw 1", "when i move, draw 1"]),
     # set 2 package A2: Targeting Effects (Core 383.4.b) - the card itself chosen by its controller's spell (Jae
     # Medarda); a friendly unit chosen by its controller's spell or ability (Spirit Wheel, Irelia - Blade Dancer)
     ("when_you_choose_me_with_a_spell", r"when you choose me with a spell, (?P<inner>.+)",
@@ -2690,6 +2711,7 @@ CAPABILITY_ALIAS = {
     "open_battlefield": "open_battlefield_permission",
     "event_triggers": "watched_triggers",
     "move_from_triggers": "battlefield_move_from_triggers",
+    "victory_score": "victory_score_increase",
 }
 
 

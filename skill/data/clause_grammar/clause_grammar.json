@@ -3958,6 +3958,31 @@
       ]
     },
     {
+      "production_id": "increase_the_points_needed_to_win_by_n",
+      "form": "Increase the points needed to win the game by 1.",
+      "template": "increase the points needed to win the game by (?P<n>\\d+)",
+      "slots": {},
+      "normalization": "clause-grammar.v1/normalize",
+      "rule_locators": [
+        "Core 194.3",
+        "Core 194.3.a",
+        "Core 365.1"
+      ],
+      "ast_node": "passive",
+      "required_capability": [
+        "victory_score_increase"
+      ],
+      "boundary": "A Battlefield's printed increase of the Victory Score, for every player, while it is in the game: the Mode of Play's own plus N, read wherever the Victory Score is.",
+      "golden": [
+        "Increase the points needed to win the game by 1."
+      ],
+      "negative": [
+        "increase the points needed to win the game",
+        "increase the points an opponent needs to win the game by 1",
+        "decrease the points needed to win the game by 1"
+      ]
+    },
+    {
       "production_id": "play_me_only_to_a_battlefield_you_conquered_this_turn",
       "form": "Play me only to a battlefield you conquered this turn.",
       "template": "play me only to a battlefield you conquered this turn",
@@ -6628,6 +6653,32 @@
       ]
     },
     {
+      "production_id": "at_the_start_of_each_players_first_beginning_phase",
+      "form": "At the start of each player's first Beginning Phase, draw 1.",
+      "template": "at (?:the )?start of each player's first beginning phase, (?P<inner>.+)",
+      "slots": {},
+      "normalization": "clause-grammar.v1/normalize",
+      "rule_locators": [
+        "Core 315.2.a",
+        "Core 383.1",
+        "Core 190.6.a",
+        "Core 190.6.b"
+      ],
+      "ast_node": "triggered",
+      "required_capability": [
+        "battlefield_beginning_phase_triggers"
+      ],
+      "boundary": "Wraps one instruction this grammar already has; an unparsed instruction makes the whole clause unparsed.",
+      "golden": [
+        "At the start of each player's first Beginning Phase, draw 1."
+      ],
+      "negative": [
+        "at the start of each player's beginning phase, draw 1",
+        "at the start of your first beginning phase, draw 1",
+        "at the start of each player's first main phase, draw 1"
+      ]
+    },
+    {
       "production_id": "at_the_start_of_your_beginning_phase",
       "form": "At the start of your Beginning Phase, draw 1.",
       "template": "at (?:the )?start of your beginning phase, (?P<inner>.+)",
@@ -7119,6 +7170,33 @@
         "when a unit becomes [mighty], draw 1",
         "when an enemy unit becomes [mighty], draw 1",
         "when a unit you control is [mighty], draw 1"
+      ]
+    },
+    {
+      "production_id": "when_a_friendly_unit_moves_from_my_location",
+      "form": "When a friendly unit moves from my location, draw 1.",
+      "template": "when a friendly unit moves from my location, (?P<inner>.+)",
+      "slots": {},
+      "normalization": "clause-grammar.v1/normalize",
+      "rule_locators": [
+        "Core 383.1",
+        "Core 383.2.c",
+        "Core 448.1",
+        "Core 449.1"
+      ],
+      "ast_node": "triggered",
+      "required_capability": [
+        "watched_triggers"
+      ],
+      "boundary": "Wraps one instruction this grammar already has; an unparsed instruction makes the whole clause unparsed.",
+      "golden": [
+        "When a friendly unit moves from my location, draw 1."
+      ],
+      "negative": [
+        "when a unit moves from my location, draw 1",
+        "when a friendly unit moves to my location, draw 1",
+        "when an enemy unit moves from my location, draw 1",
+        "when i move, draw 1"
       ]
     },
     {

@@ -159,6 +159,9 @@ def item_program(catalogue: dict[str, Any], effect_state: dict[str, Any], item: 
     source = item.get("source_object") or entry.get("card") or entry.get("source_object")
     bindings = {"$controller": controller, "$opponent": opponents[0], "$chain_item": item["id"], "$source_object": source,
                 "$card": source}
+    if item.get("noted_player") is not None:
+        # package 25: "that player" of a trigger whose condition is about a player (rules_core carries it on the item)
+        bindings["$noted_player"] = item["noted_player"]
     for prefix, build in ENGINE_PROGRAMS.items():
         if program_id == f"{prefix}:{source}":
             # a keyword that is the whole ability: the engine's own program (effect_ir), not a card's

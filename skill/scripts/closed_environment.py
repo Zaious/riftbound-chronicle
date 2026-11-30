@@ -34,6 +34,9 @@ from effect_ir import (APPENDABLE_TRIGGER_FIELDS, CORE_RULESET, FAQ_AS_OF, PROGR
 
 CATALOGUE_VERSION = "closed-environment-catalogue.v1"
 SYMBOLS = ("$controller", "$opponent", "$chain_item", "$source_object", "$card")
+# package 25 (The Arena's Greatest): "that player" of a trigger whose condition is about a player - bound only when the
+# chain item noted one; an item that did not has none, and the instruction that names it is refused, never defaulted
+NOTED_SYMBOLS = ("$noted_player",)
 FORMAT = "1v1"
 KINDS = ("unit", "gear", "spell", "legend", "rune", "battlefield")
 # Every object field the engine writes while a game is played (measured over the engine's modules 2026-10-15) - game
@@ -131,7 +134,7 @@ def mask(obj: dict[str, Any], *, rune: bool = False) -> dict[str, Any]:
 TRIGGER_SYMBOLIC = {"controller": "$controller", "source_object": "$source_object", "controller_order": 0}
 # every field a record's descriptors live in: an object's (effect_ir.APPENDABLE_TRIGGER_FIELDS) and a Battlefield's own
 # "When a unit moves from here" (effect_ir validates it on a Battlefield only)
-TRIGGER_FIELDS = APPENDABLE_TRIGGER_FIELDS + ("move_from_triggers",)
+TRIGGER_FIELDS = APPENDABLE_TRIGGER_FIELDS + ("move_from_triggers",)  # (a Battlefield's beginning_phase_triggers too)
 # a Battlefield's: no controller or source of its own - its controller's (Core 190.6.a; effect_ir refuses either)
 BATTLEFIELD_TRIGGER_SYMBOLIC = {"controller_order": 0}
 # The fields of a Battlefield entry the engine writes in play (measured 2026-10-15); a Battlefield card's other fields
@@ -343,6 +346,8 @@ def bind(value: Any, bindings: dict[str, str]) -> Any:
         return [bind(v, bindings) for v in value]
     if isinstance(value, str) and value in SYMBOLS:
         return bindings[value]
+    if isinstance(value, str) and value in NOTED_SYMBOLS:
+        return bindings.get(value, value)
     return value
 
 

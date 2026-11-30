@@ -1,18 +1,18 @@
 {
   "schema_version": "engine-capability-manifest.v1",
-  "manifest_id": "capability-manifest:6ecee5c59dff38269b1a33f2",
-  "capability_set_id": "sha256:6ecee5c59dff38269b1a33f22229e42c7ef1320ed9d91e25860355b153b359b9",
+  "manifest_id": "capability-manifest:874ba88412223255cfd6d762",
+  "capability_set_id": "sha256:874ba88412223255cfd6d7629607481d171ddccc6e0e12bfac5ba5ae92091189",
   "implementation": {
     "kind": "source_sha256",
-    "value": "sha256:f0e6dd247899cad603a541e71c5d43b74913fc2d6f41d77223988396141bd2d8",
+    "value": "sha256:ed80dd5faf676963e24435b2e41c1ce1f3b6197ca7bd5ebb15b4cd016728b6c1",
     "files": [
       {
         "path": "rules_core.py",
-        "sha256": "sha256:26578fb7a5a0a378c4de12a937f8aa35133685cb7165e151dda3213e4e62f3e2"
+        "sha256": "sha256:055dbbc02f2c7970aeb3e78b18e21a271cbb0bd7d49a5432dca94dfc100e97a6"
       },
       {
         "path": "effect_ir.py",
-        "sha256": "sha256:d9cbd5789ab94aba8ecb5e13c98c59712833fac3c3618f3f7f6242fa2dd5d1b5"
+        "sha256": "sha256:e2038c6639ba153b1e4071d83398fa3df8f3fdc7fd6c6f36ceb5c6658229d2b1"
       },
       {
         "path": "resolution_bridge.py",
@@ -20,7 +20,7 @@
       },
       {
         "path": "engine_check.py",
-        "sha256": "sha256:c88729e1cf3ead2f52809f52f9ace53be52c739eef263cc15fdacaeb6315f11b"
+        "sha256": "sha256:895a9274b01f6d8c70513dc3bd7e34484ae4bb7ca4015fb00548fb4860733b0f"
       },
       {
         "path": "combat.py",
@@ -28,7 +28,7 @@
       },
       {
         "path": "battlefield_control.py",
-        "sha256": "sha256:88956a52e967acdf3b4f5cb7d52a6b73d30c67909a8eaac1d1dc2d7dcd952512"
+        "sha256": "sha256:d9f9e187ef61db0b0cdd462049f96f050d4c9ef8be9c3e254c010cc8b554a11a"
       },
       {
         "path": "terminal.py",
@@ -36,7 +36,7 @@
       },
       {
         "path": "turn_cycle.py",
-        "sha256": "sha256:c56fadf92b3953ab1060750e9227d08f5f490d3f4b2ce33ac4c49c8f5785d896"
+        "sha256": "sha256:15f7cac68495396a5ba582d9c889e7686e9a466dba9e20036668f1f589912458"
       },
       {
         "path": "hidden.py",
@@ -114,6 +114,7 @@
         "conquer_scoring",
         "score_triggers",
         "victory_facts",
+        "victory_score_increase",
         "non_combat_showdown",
         "board_cleanup",
         "hold_scoring",
@@ -378,6 +379,7 @@
         "first_turn_process",
         "awaken_step",
         "beginning_phase_triggers",
+        "battlefield_beginning_phase_triggers",
         "channel_step",
         "draw_step",
         "main_phase_entry",
@@ -1179,6 +1181,14 @@
       ]
     },
     {
+      "id": "battlefield_beginning_phase_triggers",
+      "rule_locators": [
+        "Core 315.2.a",
+        "Core 190.6.a",
+        "Core 190.6.b"
+      ]
+    },
+    {
       "id": "battlefield_control_resolution",
       "rule_locators": [
         "Core 190.4",
@@ -1691,6 +1701,15 @@
       ]
     },
     {
+      "id": "victory_score_increase",
+      "rule_locators": [
+        "Core 194.3.a",
+        "Core 194.2",
+        "Core 473.1.b",
+        "Core 432.3.c"
+      ]
+    },
+    {
       "id": "watched_triggers",
       "rule_locators": [
         "Core 383.1",
@@ -1742,7 +1761,9 @@
     "Core 191.4",
     "Core 191.5.b",
     "Core 194.1.d",
+    "Core 194.2",
     "Core 194.2–194.2.b",
+    "Core 194.3.a",
     "Core 195",
     "Core 196",
     "Core 204.1.c",
@@ -1759,6 +1780,7 @@
     "Core 313.1",
     "Core 315",
     "Core 315.1",
+    "Core 315.2.a",
     "Core 315.2.a–315.2.a.1",
     "Core 315.2.b–315.2.b.2",
     "Core 315.3–315.3.b.1",
@@ -1960,6 +1982,7 @@
     "Core 432.1.c.1",
     "Core 432.2.b",
     "Core 432.2–432.2.d",
+    "Core 432.3.c",
     "Core 432.3.c.1",
     "Core 432.3–432.3.c.1",
     "Core 435.1",
@@ -2020,6 +2043,7 @@
     "Core 472",
     "Core 473.1",
     "Core 473.1.a.1",
+    "Core 473.1.b",
     "Core 473.1.b.1",
     "Core 473.1–473.1.b.1",
     "Core 473.2",

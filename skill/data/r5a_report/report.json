@@ -1,9 +1,9 @@
 {
   "schema_version": "r5a-report.v1",
   "identity": {
-    "manifest_id": "capability-manifest:6ecee5c59dff38269b1a33f2",
-    "capability_set_id": "sha256:6ecee5c59dff38269b1a33f22229e42c7ef1320ed9d91e25860355b153b359b9",
-    "implementation_identity": "sha256:f0e6dd247899cad603a541e71c5d43b74913fc2d6f41d77223988396141bd2d8",
+    "manifest_id": "capability-manifest:874ba88412223255cfd6d762",
+    "capability_set_id": "sha256:874ba88412223255cfd6d7629607481d171ddccc6e0e12bfac5ba5ae92091189",
+    "implementation_identity": "sha256:ed80dd5faf676963e24435b2e41c1ce1f3b6197ca7bd5ebb15b4cd016728b6c1",
     "ruleset": {
       "core": "2026-10-09",
       "faq_as_of": "2026-08-14"
@@ -124,9 +124,9 @@
     }
   },
   "locator_exercise": {
-    "declared_locators": 370,
+    "declared_locators": 375,
     "exactly_cited_declared_locators": 29,
-    "exact_ratio": 0.0784,
+    "exact_ratio": 0.0773,
     "exact_matches": [
       "Core 124",
       "Core 308.1.a",
@@ -199,7 +199,9 @@
       "Core 191.4",
       "Core 191.5.b",
       "Core 194.1.d",
+      "Core 194.2",
       "Core 194.2–194.2.b",
+      "Core 194.3.a",
       "Core 195",
       "Core 196",
       "Core 204.1.c",
@@ -209,6 +211,7 @@
       "Core 312.1.b.1",
       "Core 315",
       "Core 315.1",
+      "Core 315.2.a",
       "Core 315.2.a–315.2.a.1",
       "Core 315.2.b–315.2.b.2",
       "Core 315.3–315.3.b.1",
@@ -391,6 +394,7 @@
       "Core 432.1.c.1",
       "Core 432.2.b",
       "Core 432.2–432.2.d",
+      "Core 432.3.c",
       "Core 432.3.c.1",
       "Core 432.3–432.3.c.1",
       "Core 435.1",
@@ -451,6 +455,7 @@
       "Core 472",
       "Core 473.1",
       "Core 473.1.a.1",
+      "Core 473.1.b",
       "Core 473.1.b.1",
       "Core 473.1–473.1.b.1",
       "Core 473.2",
@@ -1021,5 +1026,5 @@
       ]
     }
   ],
-  "report_hash": "sha256:a17a8c424fb2d270d504276e985020e98cd315d8e1af31d9de71c49828a34ab6"
+  "report_hash": "sha256:99bc158f78a882279b0e8e4ce13b46231797e54852e7e89445a5d2e769940be1"
 }

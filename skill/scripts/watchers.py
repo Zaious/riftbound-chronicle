@@ -128,6 +128,10 @@ WATCH_FILTERS = {
     # set 2 package A2 (Fiora - Peerless: "When I attack or defend one on one"): the designated Unit was one on one as
     # the designation was gained (game_events designation: `one_on_one`, Core 740.2.b)
     "one_on_one": {True},
+    # package 25 (Stealthy Pursuer: "moves from my location"): the event's object was, before it, where the watcher's source
+    # is now - a Battlefield or a Base (Core 383.2.c: read once the Move has been processed, so a source that moved with it
+    # is not there any more)
+    "from_source_location": {True},
 }
 # 2026-09-27 (package 6): where a triggered ability works when that is not the board. Core 385.1-385.2:
 # an ability of a card outside the board says where it works, and works there and nowhere else - a
@@ -496,6 +500,10 @@ def _filter_holds(state: dict[str, Any], event_filter: dict[str, Any], event: di
             after = event.get("location_after") or {}
             if after.get("kind") != "battlefield" or after.get("battlefield") == mine.get("battlefield"):
                 return False
+        elif key == "from_source_location":
+            mine, was = _location_of(state, source_object), event.get("location_before")
+            if event.get("kind") != "moved" or mine is None or was is None or mine != was:
+                return False
         elif key == "printed_energy_at_least":
             printed = (obj.get("printed_cost") or {}).get("energy")
             if not isinstance(printed, int):
@@ -711,6 +719,11 @@ def _scheduled(descriptor: dict[str, Any], event: dict[str, Any], *, trigger_kin
     referent = trigger_event_of(event)
     if referent is not None:
         entry["trigger_event"] = referent
+    if ((descriptor.get("watch") or {}).get("filter") or {}).get("from_source_location"):
+        # package 25 (Stealthy Pursuer): where the Move took it, noted as the condition is met (Core 359.3.f.3)
+        after = event.get("location_after") or {}
+        entry["noted_location"] = ({"kind": "battlefield", "battlefield": after["battlefield"]} if after.get("kind") == "battlefield"
+                                   else {"kind": "base", "player": after.get("player")})
     if extra:
         entry.update(extra)
     return entry

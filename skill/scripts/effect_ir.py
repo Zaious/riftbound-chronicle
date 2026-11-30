@@ -1582,7 +1582,9 @@ def validate_state_uncached(state: Any) -> list[str]:
         # Position). Their controller is the Battlefield's controller at the
         # time they trigger (190.6.a), so the descriptor names none.
         # 2026-09-28: and its "When a unit moves from here" (watchers.BATTLEFIELD_WATCH_FIELDS)
-        for trigger_field in ("attack_triggers", "defend_triggers", "conquer_triggers", "hold_triggers", "move_from_triggers"):
+        # package 25: and its "At the start of each player's first Beginning Phase" (turn_cycle._phase_triggers)
+        for trigger_field in ("attack_triggers", "defend_triggers", "conquer_triggers", "hold_triggers", "move_from_triggers",
+                              "beginning_phase_triggers"):
             triggers = battlefield.get(trigger_field, [])
             if not isinstance(triggers, list):
                 errors.append(f"battlefields.{battlefield_id}.{trigger_field} must be an array")
@@ -1611,6 +1613,12 @@ def validate_state_uncached(state: Any) -> list[str]:
                                       f"hold trigger, as {{kind: controls_units, count, location: here}}, or a conquer trigger "
                                       f"with mighty: true (Core 383.2.a.1)")
                         continue
+                if trigger_field == "beginning_phase_triggers" and isinstance(trigger, dict):
+                    if trigger.get("scope") != FIRST_BEGINNING_PHASE or trigger.get("optional_at_finalize") is not False:
+                        errors.append(f"battlefields.{battlefield_id}.{trigger_field}[{trigger_index}] is a Battlefield's own, "
+                                      f"scope {FIRST_BEGINNING_PHASE}, not optional")
+                        continue
+                    trigger = {k: v for k, v in trigger.items() if k != "scope"}
                 if (not isinstance(trigger, dict) or set(trigger) - {"effect_program_hash", "condition"} != {"trigger_id", "controller_order", "effect_program_id", "optional_at_finalize"}
                         or not isinstance(trigger["trigger_id"], str) or not trigger["trigger_id"] or not isinstance(trigger["controller_order"], int) or trigger["controller_order"] < 0
                         or not isinstance(trigger["effect_program_id"], str) or not trigger["effect_program_id"] or not isinstance(trigger["optional_at_finalize"], bool)):
@@ -1618,6 +1626,11 @@ def validate_state_uncached(state: Any) -> list[str]:
         # ADR-0012 §3 / Core 107.3.b: every Battlefield has one Facedown Zone
         # with a capacity. The zone is public; the cards in it are private to
         # the player who hid them (108.2.b, 128.4).
+        if "victory_score_increase" in battlefield and (not isinstance(battlefield["victory_score_increase"], int)
+                                                        or isinstance(battlefield["victory_score_increase"], bool)
+                                                        or battlefield["victory_score_increase"] < 1):
+            # package 25 (Aspirant's Climb): what its own text adds to the Victory Score (Core 194.3.a)
+            errors.append(f"battlefields.{battlefield_id}.victory_score_increase is a positive integer")
         if "no_score_before_own_turn" in battlefield and (not isinstance(battlefield["no_score_before_own_turn"], int)
                                                           or isinstance(battlefield["no_score_before_own_turn"], bool)
                                                           or battlefield["no_score_before_own_turn"] < 2):
@@ -5997,9 +6010,15 @@ def location_token(location: tuple[str, str, str | None] | None) -> str | None:
 # destination that, as the ability is finalized, can only be where the unit its `target_ref` decision chose is, or
 # where the program's source is - bound then (bind_move_here) and fixed, never read again: as the Move executes the
 # recorded place only has to be a legal destination (Core 355.4.a, 355.15)
+# package 25 (The Arena's Greatest, Obelisk of Power): a Battlefield's own Beginning Phase trigger's scope
+FIRST_BEGINNING_PHASE = "each_players_first_beginning_phase"
 MOVE_DESTINATION_RESTRICTIONS = {"to_or_from_own_base", "battlefield", "here", "location_of_target", "source_location",
                                  # set 2 package A2 (Loyal Pup: "move me there"): where the watched event's object is
                                  "trigger_event_location",
+                                 # package 25 (Stealthy Pursuer: "I may be moved with it"): where the watched Move took the
+                                 # event's object - a Battlefield or a Base - fixed as the ability is finalized; as the
+                                 # Move executes that object must still be there, the same object (bind_move_here)
+                                 "with_trigger_event_object",
                                  # set 2 package A2 (Temptation: "to a location where there's a unit with the same
                                  # controller"): a Base or Battlefield holding another Unit the moved unit's controller
                                  # controls - read where the destination is chosen and again as the Move executes
@@ -6043,8 +6062,8 @@ def move_destination_candidates(state: dict[str, Any], object_id: str, destinati
         # package 11: only the source's current Battlefield, as bind_move_here read it; unbound or none - no destination
         here = destination.get("here_battlefield")
         candidates = [c for c in candidates if isinstance(here, str) and c == f"battlefield:{here}"]
-    if destination.get("restriction") in ("location_of_target", "source_location", "trigger_event_location") \
-            and "bound_location" in destination:
+    if destination.get("restriction") in ("location_of_target", "source_location", "trigger_event_location",
+                                          "with_trigger_event_object") and "bound_location" in destination:
         # package 11: only the place bound as the destination is chosen; unbound - as the Move executes - no narrowing
         candidates = [c for c in candidates if c == destination["bound_location"]]
     if destination.get("restriction") == "with_same_controller_unit":
@@ -6082,6 +6101,17 @@ def bind_move_here(destination: dict[str, Any], state: dict[str, Any], program: 
     Tideturner's two (package 10 ruling 4), read where the destination is chosen: "location_of_target" - where the unit
     `chosen` names for its target_ref is now; "source_location" - where the program's source is now; each as
     `bound_location` (None when there is nothing to read). Any other destination is returned as it is."""
+    if isinstance(destination, dict) and destination.get("restriction") == "with_trigger_event_object":
+        # package 25 (Stealthy Pursuer): "with it" - the place the watched Move took the event's object to (noted as the
+        # trigger's condition was met, Core 359.3.f.3), that object still there by the identity the event recorded (Core
+        # 124); it has left, moved on, or is another object - there is nothing to be moved with (None)
+        event, noted = program.get("trigger_event") or {}, program.get("noted_location") or {}
+        whose = event.get("object")
+        at = find_location(state, whose) if isinstance(whose, str) and whose in state["objects"] \
+            and object_identity(state, whose) == event.get("identity") else None
+        went = f"battlefield:{noted.get('battlefield')}" if noted.get("kind") == "battlefield" else f"base:{noted.get('player')}"
+        place = location_token(at) if zone_class(at) == "board" and location_token(at) == went else None
+        return {**destination, "bound_location": place}
     if isinstance(destination, dict) and destination.get("restriction") == "trigger_event_location":
         # set 2 package A2 (Loyal Pup): "there" - the Battlefield the trigger's event object is at now, that object by the
         # identity the event recorded (Core 124); gone, a new object, or at no Battlefield - nowhere (None)
@@ -6890,6 +6920,18 @@ def _select_replacement(state: dict[str, Any], effect: dict[str, Any],
     return None
 
 
+def victory_score(state: dict[str, Any]) -> int | None:
+    """The Victory Score of the game as it stands: the Mode of Play's (Core 458.3, 485.3), with what card effects add to
+    it (194.3.a) - package 25, Aspirant's Climb: "Increase the points needed to win the game by 1.", a Battlefield's own
+    passive, in force while the Battlefield is in the game whoever controls it (365.1, 190.6.b), each copy adding its own.
+    None when the state has no Mode of Play: it is never guessed."""
+    mode = state.get("mode")
+    if not isinstance(mode, dict) or not isinstance(mode.get("victory_score"), int) or isinstance(mode["victory_score"], bool):
+        return None
+    return mode["victory_score"] + sum(int(bf.get("victory_score_increase") or 0)
+                                       for bf in (state.get("battlefields") or {}).values())
+
+
 def _burn_out_bound(state: dict[str, Any], player_id: str, victory_score: int) -> int:
     """ADR-0010 §2 (Codex review-fix): a provable bound on repeated Burn Outs
     with an empty Trash. The Burning Out player may hand the points to any
@@ -6924,7 +6966,7 @@ def perform_draw(state: dict[str, Any], player_id: str, count: int, *, decisions
     turn_id = new_state.get("turn_id", DEFAULT_TURN_ID)
     prefix = operation_prefix or f"burn_out:{player_id}:{turn_id}"
     mode = new_state.get("mode") if isinstance(new_state.get("mode"), dict) else {}
-    victory_score = mode.get("victory_score") if isinstance(mode.get("victory_score"), int) else None
+    to_win = victory_score(new_state)
     opponents = sorted(p for p in new_state["players"] if p != player_id)
     drawn: list[str] = []
     burn_outs: list[dict[str, Any]] = []
@@ -6982,15 +7024,15 @@ def perform_draw(state: dict[str, Any], player_id: str, count: int, *, decisions
                   "beneficiary": beneficiary, "chosen_by": chosen_by, "points_after": new_state["players"][beneficiary]["points"], "immediate_victory": False,
                   "rule_locators": ["Core 432.1.a" if _to == "hand" else "Core 432.1.b", "Core 432.2", "Core 432.2.a", "Core 432.2.b",
                                     "Core 432.2.c", "Core 432.2.d", "Core 194.1.d"]}
-        if not deck and victory_score is not None and bound is None:
-            bound = _burn_out_bound(state, player_id, victory_score)
+        if not deck and to_win is not None and bound is None:
+            bound = _burn_out_bound(state, player_id, to_win)
         if sequence >= 2:
             # 432.3.c: from the second Burn Out of one sequence, reaching the
             # Victory Score with a strict lead wins immediately (432.3.c.1).
-            if victory_score is None:
+            if to_win is None:
                 raise NotImplementedError("a repeated Burn Out (432.3) needs the Mode of Play's Victory Score to judge the immediate win (432.3.c); none is in the state")
             points = {p: int(pl.get("points", 0)) for p, pl in new_state["players"].items()}
-            if points[beneficiary] >= victory_score and all(points[beneficiary] > v for p, v in points.items() if p != beneficiary):
+            if points[beneficiary] >= to_win and all(points[beneficiary] > v for p, v in points.items() if p != beneficiary):
                 record["immediate_victory"] = True
                 record["rule_locators"] += ["Core 432.3", "Core 432.3.a", "Core 432.3.b", "Core 432.3.c", "Core 432.3.c.1"]
                 terminal = {"kind": "terminal_event", "reason": "burn_out_victory", "winner": beneficiary, "immediate": True, "source": operation_id,
@@ -9798,7 +9840,7 @@ def evaluate_condition(state: dict[str, Any], condition: dict[str, Any], *, cont
         # Mode of Play carries the Victory Score, and teams and several
         # opponents are cases this leaf deliberately does not decide.
         mode = state.get("mode") if isinstance(state.get("mode"), dict) else {}
-        victory = mode.get("victory_score")
+        victory = victory_score(state)
         if not isinstance(victory, int) or isinstance(victory, bool):
             raise ConditionUnsupported("the Mode of Play does not say the Victory Score (cost_condition_not_observed)")
         if mode.get("teams") or any(isinstance(p, dict) and p.get("team_id") for p in state["players"].values()):
@@ -15058,9 +15100,11 @@ def apply_program(state: dict[str, Any], program: dict[str, Any], *, decisions: 
                 outcomes[effect_id] = event["outcome"]
                 continue
             effect = {**effect, "destination": bound}
-        if effect.get("op") == "move_board_object" and (effect.get("destination") or {}).get("restriction") == "here":
+        if effect.get("op") == "move_board_object" and (effect.get("destination") or {}).get("restriction") in (
+                "here", "with_trigger_event_object"):
             # package 11 (Blitzcrank - Impassive): "to here" read as the Move executes (Core 359.3.f.2); a destination chosen
-            # at finalization that is no longer here is not carried out (move_destination_no_longer_legal)
+            # at finalization that is no longer here is not carried out (move_destination_no_longer_legal). Package 25
+            # (Stealthy Pursuer): so is "with it" - the unit the Move followed is still there, or nothing moves
             effect = {**effect, "destination": bind_move_here(effect["destination"], current, program)}
         if effect.get("op") == "play_token" and (effect.get("object_id_ref") is not None
                                                   or isinstance((effect.get("destination") or {}).get("location_ref"), dict)):

@@ -464,6 +464,8 @@ def validate_state(state: dict[str, Any]) -> list[str]:
             if "noted_excess" in item and not (isinstance(item["noted_excess"], int) and not isinstance(item["noted_excess"], bool)
                                                and item["noted_excess"] >= 0):
                 errors.append(f"{label}.noted_excess must be a non-negative integer")
+            if "noted_player" in item and item["noted_player"] not in players:
+                errors.append(f"{label}.noted_player must be a player")
             if "facedown_battlefield" in item and not (isinstance(item["facedown_battlefield"], str) and item["facedown_battlefield"]):
                 errors.append(f"{label}.facedown_battlefield must be a battlefield id")
             # GPT 2026-09-29 (Core 355.4): a Move destination chosen at finalization is recorded with the targets
@@ -1208,6 +1210,8 @@ def schedule_triggered_items(state: dict[str, Any], descriptors: list[dict[str, 
                                                   and not isinstance(descriptor["noted_excess"], bool)
                                                   and descriptor["noted_excess"] >= 0):
             descriptor_errors.append(f"descriptor {index}.noted_excess must be a non-negative integer")
+        if "noted_player" in descriptor and descriptor["noted_player"] not in state["players"]:
+            descriptor_errors.append(f"descriptor {index}.noted_player must be a player")
         batch_sequence = descriptor.get("batch_sequence", 0)
         batch_id = descriptor.get("batch_id", f"batch-{batch_sequence}")
         if not isinstance(batch_sequence, int) or batch_sequence < 0 or not isinstance(batch_id, str) or not batch_id:
@@ -1272,6 +1276,8 @@ def schedule_triggered_items(state: dict[str, Any], descriptors: list[dict[str, 
             **({"noted_location": dict(descriptor["noted_location"])} if descriptor.get("noted_location") else {}),
             # set 2 (2026-10-29, Sivir - Ambitious): the excess its conquer trigger's condition read (battlefield_control)
             **({"noted_excess": descriptor["noted_excess"]} if "noted_excess" in descriptor else {}),
+            # package 25 (The Arena's Greatest): the player the trigger's condition was about - its "that player"
+            **({"noted_player": descriptor["noted_player"]} if "noted_player" in descriptor else {}),
             # set 2 package A2 (The Zero Drive, Core 396): a granted ability linked with its granting card's own
             **({"granted_by": descriptor["granted_by"]} if descriptor.get("granted_by") else {}),
             # package 12: the on-play trigger of a permanent that came from facedown chooses at this battlefield (811.1.d.3)

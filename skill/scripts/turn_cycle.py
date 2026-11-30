@@ -320,10 +320,44 @@ def run_awaken_step(timing_state: dict[str, Any], effect_state: dict[str, Any], 
     return _commit(base, next_timing, next_effect, trace=trace, locators=["Core 315.1", "Core 315.1.b", "Core 416.1.b", "Core 416.1.c", "Core 416.3.a"])
 
 
-def _phase_triggers(effect_state: dict[str, Any], player: str, phase: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def _first_beginning_phase(effect_state: dict[str, Any], player: str,
+                           turns_taken: dict[str, int] | None) -> list[dict[str, Any]]:
+    """package 25 (The Arena's Greatest, Obelisk of Power: "At the start of each player's first Beginning Phase, that
+    player ..."): each Battlefield's own trigger, when this is the Turn Player's first turn of the game. Its controller is
+    the Battlefield's, or uncontrolled the Turn Player (Core 190.6.a, 190.6.b's own example); "that player" is the one
+    whose Beginning Phase it is, whoever controls it - recorded on the trigger (noted_player). With the turns not recorded
+    it is refused by name, never guessed."""
+    from effect_ir import FIRST_BEGINNING_PHASE, battlefield_identity
+    out = []
+    for battlefield_id in sorted(effect_state["battlefields"]):
+        battlefield = effect_state["battlefields"][battlefield_id]
+        rows = battlefield.get("beginning_phase_triggers") or []
+        if not rows:
+            continue
+        taken = (turns_taken or {}).get(player)
+        if not isinstance(taken, int) or isinstance(taken, bool):
+            raise FirstPhaseUnknown(f"{battlefield_id}'s trigger reads {player}'s first Beginning Phase; {player}'s turns are "
+                                    f"not recorded")
+        if taken != 1:
+            continue
+        for descriptor in rows:
+            out.append({**{k: v for k, v in descriptor.items() if k != "scope"}, "source_object": battlefield_id,
+                        "controller": battlefield.get("controller") or player, "noted_player": player,
+                        "scope": FIRST_BEGINNING_PHASE,
+                        "source_identity": battlefield_identity(effect_state, battlefield_id) or f"{battlefield_id}@0"})
+    return out
+
+
+class FirstPhaseUnknown(NotImplementedError):
+    """Whether this is a player's first Beginning Phase is not recorded."""
+
+
+def _phase_triggers(effect_state: dict[str, Any], player: str, phase: str,
+                    turns_taken: dict[str, int] | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """ADR-0010 §8: the Turn Player's active Board sources' 'At the start of
-    your Beginning / Main Phase' abilities, as one batch. Opponent or global
-    watchers are not claimed."""
+    your Beginning / Main Phase' abilities, as one batch; and (package 25) each
+    Battlefield's own "At the start of each player's first Beginning Phase".
+    Opponent or global watchers are not claimed."""
     field, scope, locators = PHASE_TRIGGER_FIELDS[phase]
     turn_id = effect_state.get("turn_id", DEFAULT_TURN_ID)
     descriptors, evaluated = [], []
@@ -370,6 +404,12 @@ def _phase_triggers(effect_state: dict[str, Any], player: str, phase: str) -> tu
                                     "scope": scope, "source_identity": object_identity(effect_state, object_id) or f"{object_id}@0"})
                 evaluated.append({"trigger_id": descriptor["trigger_id"], "source_object": object_id, "controller": player,
                                   "scheduled": True, "rule_locators": ["Core 816.1.b", "Core 816.1.c", "Core 816.2.a"]})
+    if phase == "beginning":
+        for descriptor in _first_beginning_phase(effect_state, player, turns_taken):
+            descriptors.append({**descriptor, "trigger_kind": "triggered", "batch_sequence": 0, "batch_id": f"{phase}:{turn_id}"})
+            evaluated.append({"trigger_id": descriptor["trigger_id"], "source_object": descriptor["source_object"],
+                              "controller": descriptor["controller"], "noted_player": player, "scheduled": True,
+                              "rule_locators": ["Core 315.2.a", "Core 190.6.a", "Core 190.6.b"]})
     return descriptors, evaluated
 
 
@@ -384,7 +424,10 @@ def enter_beginning_phase(timing_state: dict[str, Any], effect_state: dict[str, 
     if problem := _phase_refusal(base, timing_state, "awaken", "awaken_complete", ["Core 315.1", "Core 315.2"]):
         return problem
     player = timing_state["turn_player"]
-    descriptors, evaluated = _phase_triggers(effect_state, player, "beginning")
+    try:
+        descriptors, evaluated = _phase_triggers(effect_state, player, "beginning", timing_state.get("turns_taken"))
+    except FirstPhaseUnknown as why:
+        return _unsupported(base, "first_beginning_phase_unknown", str(why), ["Core 315.2.a", "Core 383.1"])
     failure = _settle_trigger_orders(descriptors, engine_decisions, base)
     if failure is not None:
         return failure

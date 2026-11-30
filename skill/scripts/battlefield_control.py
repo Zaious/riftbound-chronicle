@@ -61,7 +61,9 @@ def mode_of_play(effect_state: dict[str, Any]) -> tuple[int | None, ScoringUnsup
         return None, ScoringUnsupported("mode_unknown", "the Mode of Play (Victory Score) is not in the state; scoring needs it (458.3, 473.1)", ["Core 458.3", "Core 473.1"])
     if mode.get("teams") or any(isinstance(p, dict) and p.get("team_id") for p in effect_state["players"].values()):
         return None, ScoringUnsupported("team_scoring", "scoring with teammates (471.1.a, 315.2.b.3) is not modelled", ["Core 471.1.a", "Core 315.2.b.3"])
-    return mode["victory_score"], None
+    # package 25: what card effects add to it (Core 194.3.a, effect_ir.victory_score)
+    from effect_ir import victory_score
+    return victory_score(effect_state), None
 
 
 def points_of(effect_state: dict[str, Any], player: str) -> int:

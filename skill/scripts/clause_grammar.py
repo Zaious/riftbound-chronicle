@@ -1852,6 +1852,10 @@ LOWERINGS = {
     "players_cant_score_here_until_their_nth_turn": lambda params: {
         "battlefield_fields": {"no_score_before_own_turn": {"second": 2, "third": 3, "fourth": 4}[params["nth"]]},
         "ast": {"node": "passive", "kind": "score_restriction", "params": {"until_own_turn": params["nth"]}}},
+    # package 25 (Aspirant's Climb)
+    "increase_the_points_needed_to_win_by_n": lambda params: {
+        "battlefield_fields": {"victory_score_increase": int(params["n"])},
+        "ast": {"node": "passive", "kind": "victory_score", "params": {"increase": int(params["n"])}}},
     # set 2 package A2 (Lucian - Purifier)
     "your_equipment_each_give_assault": lambda params: {
         "object_fields": {"equipment_each_give": ["assault"]},
@@ -2409,6 +2413,10 @@ TRIGGER_WRAPPERS = {
         "kinds": ["moved"], "scope": "opponent_actor",
         "filter": {"destination_kind": "battlefield", "destination_not_source_battlefield": True},
         "grouping": "one_per_action"}}),
+    # package 25 (Stealthy Pursuer): another friendly Unit's Move away from where the source is (Core 383.1, 383.2.c)
+    "when_a_friendly_unit_moves_from_my_location": ("event_triggers", "on-friendly-move-from-here", {"watch": {
+        "kinds": ["moved"], "scope": "controller",
+        "filter": {"object_kind": "unit", "exclude_source": True, "from_source_location": True}}}),
     "when_you_play_a_mighty_unit": ("event_triggers", "on-play-mighty-unit", {"watch": {
         "kinds": ["played"], "scope": "actor", "filter": {"object_kind": "unit", "object_might_at_least": 5}}}),
     "when_you_play_a_card_on_an_opponents_turn": ("event_triggers", "on-play-opponents-turn", {"watch": {
@@ -2603,7 +2611,11 @@ BATTLEFIELD_TRIGGER_WRAPPERS = {"when_you_hold_here": ("hold_triggers", "on-hold
                                 "when_you_defend_here": ("defend_triggers", "on-defend"),
                                 # 2026-09-28: a Unit's Move whose location before was this
                                 # Battlefield (watchers.BATTLEFIELD_WATCH_FIELDS)
-                                "when_a_unit_moves_from_here": ("move_from_triggers", "on-move-from")}
+                                "when_a_unit_moves_from_here": ("move_from_triggers", "on-move-from"),
+                                # package 25 (The Arena's Greatest, Obelisk of Power; Core 190.6.b)
+                                "at_the_start_of_each_players_first_beginning_phase": (
+                                    "beginning_phase_triggers", "on-first-beginning",
+                                    lambda params: {"scope": "each_players_first_beginning_phase"})}
 
 
 # --------------------------------------------------------------------------

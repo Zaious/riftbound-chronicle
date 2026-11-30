@@ -76,6 +76,15 @@ jobs:
       - name: A Battlefield no player scores before their Nth turn (Core 471, 472)
         run: python3 skill/scripts/check_no_score_before_turn.py
 
+      - name: "A Battlefield's increase of the Victory Score, where the game, a conquer, a Burn Out and a condition read it (Core 194.3.a)"
+        run: python3 skill/scripts/check_victory_score_increase.py
+
+      - name: "Each player's first Beginning Phase - a Battlefield's own trigger, 'that player' bound from it (Core 315.2.a, 190.6)"
+        run: python3 skill/scripts/check_first_beginning_phase.py
+
+      - name: "A unit moved with a friendly unit that moves from its location (Core 383.2.c, 359.3.f.3)"
+        run: python3 skill/scripts/check_move_with_it.py
+
       - name: Resource conversion - any amount of Energy or Power paid, that much added (Core 204.3.a, 430)
         run: python3 skill/scripts/check_resource_conversion.py
 
@@ -1361,6 +1370,9 @@ jobs:
           python3 "$REPO/skill/scripts/check_move_to_base_restricted.py"
           python3 "$REPO/skill/scripts/check_units_not_played_here.py"
           python3 "$REPO/skill/scripts/check_no_score_before_turn.py"
+          python3 "$REPO/skill/scripts/check_victory_score_increase.py"
+          python3 "$REPO/skill/scripts/check_first_beginning_phase.py"
+          python3 "$REPO/skill/scripts/check_move_with_it.py"
           python3 "$REPO/skill/scripts/check_resource_conversion.py"
           python3 "$REPO/skill/scripts/check_equipment_each_give.py"
           python3 "$REPO/skill/scripts/check_conquered_only.py"

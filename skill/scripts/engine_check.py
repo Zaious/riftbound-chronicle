@@ -63,6 +63,9 @@ FEATURE_RULES = {
     "designation_watchers": ["Core 466.2.c.3", "Core 383.4.e.2.b", "Core 383.4.f.2.b", "Core 740.2.a"],
     # 2026-09-28: a Battlefield's "When a unit moves from here", controlled per 190.6.a / 190.6.b
     "battlefield_move_from_triggers": ["Core 190.6.a", "Core 190.6.b", "Core 448.1"],
+    # package 25: a Battlefield's "At the start of each player's first Beginning Phase", and its increase of the Victory Score
+    "battlefield_beginning_phase_triggers": ["Core 315.2.a", "Core 190.6.a", "Core 190.6.b"],
+    "victory_score_increase": ["Core 194.3.a", "Core 194.2", "Core 473.1.b", "Core 432.3.c"],
     "open_battlefield_permission": ["Core 355.2.a–355.2.b", "Core 170.11.c"],
     # DP-95: one more place a card may enter. "occupied" is 170.11.a - a Unit
     # is there - and "enemy" is the controller relation; 323.5 is why a
@@ -190,7 +193,7 @@ KIND_CONFIG = {
         "component": ("turn_steps", TURN_STEP_VERSION),
         "coverage": "turn_step_v1",
         "supported": ["ending_step", "expiration_step", "entry_replacements", "conditional_passives", "terminal_state", "game_over_guard", "declared_terminal",
-                      "turn_start_state_machine", "turn_transition", "first_turn_process", "awaken_step", "beginning_phase_triggers", "channel_step", "draw_step", "main_phase_entry", "burn_out_draw", "terminal_event_bridge", "cleanup_orchestration", "cleanup_iterations"],
+                      "turn_start_state_machine", "turn_transition", "first_turn_process", "awaken_step", "beginning_phase_triggers", "battlefield_beginning_phase_triggers", "channel_step", "draw_step", "main_phase_entry", "burn_out_draw", "terminal_event_bridge", "cleanup_orchestration", "cleanup_iterations"],
         "unsupported": ["setup_procedure", "match_mode", "team_scoring", "ready_blockers", "opponent_phase_watchers", "continuous_dependency", "facedown_reveal_at_game_end", "complete_game", "complete_legality"],
     },
     # ADR-0008: Combat procedures over the timing/effect pair.
@@ -211,7 +214,7 @@ KIND_CONFIG = {
     "control_step": {
         "component": ("battlefield_control", CONTROL_STEP_VERSION),
         "coverage": "control_step_v1",
-        "supported": ["battlefield_control_resolution", "conquer_scoring", "score_triggers", "victory_facts", "non_combat_showdown", "board_cleanup", "hold_scoring", "burn_out_draw_instead", "terminal_event_bridge"],
+        "supported": ["battlefield_control_resolution", "conquer_scoring", "score_triggers", "victory_facts", "victory_score_increase", "non_combat_showdown", "board_cleanup", "hold_scoring", "burn_out_draw_instead", "terminal_event_bridge"],
         "unsupported": ["team_scoring", "hidden_cards", "gear_rune_recall_cleanup", "non_conquer_point_sources", "activate_named_triggers", "beginning_phase", "complete_game", "complete_legality"],
     },
     # ADR-0012 §3: Hide is a Discretionary Action, not a play (811.2).

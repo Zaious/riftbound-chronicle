@@ -22,7 +22,7 @@
       "ban_list_ref": "2026-07-24"
     },
     "taiwan-set1-banned": {
-      "label": "Taiwan — Set 1 pool with global bans",
+      "label": "Taiwan — Set 1 pool with the international ban list of 2026-07-24",
       "region": "taiwan",
       "legal_set_ids": [
         "OGS",
@@ -30,7 +30,7 @@
       ],
       "effective_from": "2026-08-07",
       "stale_on_or_after": null,
-      "notes": "Regional physical pool is OGN + OGS and does not move until Taiwan gets later-set product. The ban list layered on top is the global Constructed list and DOES move, which is why this entry names ban_list_ref rather than inheriting silently: when the global list is superseded this environment has changed, even though its card pool has not. Its stale_on_or_after stays null because that field tracks pool staleness; ban-list staleness is the gate's ban_list_ref check. A claim about coverage binds to the service snapshot, never to this live entry.",
+      "notes": "Regional physical pool is OGN + OGS and does not move until Taiwan gets later-set product. The ban list layered on top is the international Constructed list of ban_list_ref and DOES move - and since 2026-11-23 it is not this region's list: Riot keeps ban lists apart by region from then, and the Traditional Chinese region announced its own on 2026-11-14, which this registry does not hold. It moves, which is why this entry names ban_list_ref rather than inheriting silently: when that list is superseded this environment has changed, even though its card pool has not. Its stale_on_or_after stays null because that field tracks pool staleness; ban-list staleness is the gate's ban_list_ref check. A claim about coverage binds to the service snapshot, never to this live entry.",
       "kind": "live",
       "legal_for_play": true,
       "ban_list_ref": "2026-07-24"

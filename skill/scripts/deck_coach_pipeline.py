@@ -93,9 +93,30 @@ def text_key(value: str) -> str:
     return re.sub(r"\s+", " ", value.casefold()).strip()
 
 
+# A printed number the card mirror (riftcodex_cards_raw.json) has wrong, by card id, with the value it has and the value
+# Riot's official card gallery prints. The mirror file is kept as it was fetched; a correction that no longer finds the
+# value it corrects is refused, so a refreshed mirror cannot be silently changed back or changed twice.
+MIRROR_CORRECTIONS: dict[str, dict[str, Any]] = {
+    "ogn-187-298": {"name": "Whirlwind", "field": "energy", "mirror": 3, "printed": 4,
+                    "source": "playriftbound.com card gallery, fetched 2026-11-03: OGN-187/298, Energy 4, Power 1"},
+}
+
+
+def apply_mirror_corrections(cards: list[dict[str, Any]], corrections: dict[str, dict[str, Any]] | None = None) -> None:
+    for card_id, fix in (MIRROR_CORRECTIONS if corrections is None else corrections).items():
+        rows = [card for card in cards if card.get("riftbound_id") == card_id]
+        if len(rows) != 1 or rows[0].get("name") != fix["name"]:
+            raise PipelineError(f"mirror correction {card_id}: {len(rows)} row(s) of that id named {fix['name']!r}, not one")
+        have = (rows[0].get("attributes") or {}).get(fix["field"])
+        if have != fix["mirror"]:
+            raise PipelineError(f"mirror correction {card_id}: {fix['field']} is {have!r}, not the {fix['mirror']!r} it corrects")
+        rows[0]["attributes"][fix["field"]] = fix["printed"]
+
+
 class CardCatalog:
     def __init__(self):
         self.cards = load_json(CARDS_PATH)
+        apply_mirror_corrections(self.cards)
         self.errata = load_json(ERRATA_PATH)
         self.environments = load_json(ENVIRONMENTS_PATH)
         self.roles = load_json(ROLES_PATH)

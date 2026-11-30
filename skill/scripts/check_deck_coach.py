@@ -11,8 +11,12 @@ from pathlib import Path
 
 from deck_coach import PRIMER_SECTIONS as LEGACY_PRIMER_SECTIONS
 from deck_coach_pipeline import (
+    CARDS_PATH,
+    MIRROR_CORRECTIONS,
     PRIMER_SECTIONS,
     CardCatalog,
+    PipelineError,
+    apply_mirror_corrections,
     battle,
     build_mask,
     build_profile,
@@ -336,6 +340,41 @@ def main():
     if "Master Yi - Wuju Bladesman" not in checked:
         errors.append("the Starter-printing check did not reach Master Yi - Wuju Bladesman; it has no Taiwan 1v1 case "
                       "or no OGS Starter printing to prove anything with")
+
+    # A printed number the mirror has wrong (Whirlwind's Energy: 3 in the mirror, 4 on the card) reaches the profile as
+    # printed - in the resolved row, its curve bucket and the average - and the mirror file itself stays as fetched; a
+    # correction whose value the mirror no longer has, of another card, or of a missing id is refused, and none applies twice.
+    load_mirror = lambda: json.loads(CARDS_PATH.read_text(encoding="utf-8"))
+    fix = MIRROR_CORRECTIONS["ogn-187-298"]
+    if not set_one:
+        errors.append("the mirror-correction check has no Taiwan 1v1 case to prove anything with")
+    else:
+        whirlwind = {**set_one["input"], "main_deck": [{"name": "Whirlwind", "count": 3}], "sideboard": []}
+
+        def read_as(of):
+            profile = build_profile(whirlwind, of)
+            row = next((r for r in profile["resolution"]["resolved_entries"] if r["canonical_name"] == "Whirlwind"), {})
+            return row.get("energy"), sorted(profile["curve"]["buckets"]), profile["curve"]["average_known_energy"]
+
+        if read_as(catalog) != (4, ["4"], 4):
+            errors.append(f"Whirlwind is read as {read_as(catalog)}, not its printed Energy 4")
+        uncorrected = CardCatalog()
+        uncorrected.resolve("Whirlwind")["attributes"]["energy"] = fix["mirror"]
+        if read_as(uncorrected) != (3, ["3"], 3):
+            errors.append("without its correction Whirlwind does not read as the mirror's 3; the check does not discriminate")
+    if next(c for c in load_mirror() if c["riftbound_id"] == "ogn-187-298")["attributes"]["energy"] != fix["mirror"]:
+        errors.append("the mirror file's Whirlwind is not the value its correction names; the file is kept as fetched")
+    once = load_mirror()
+    apply_mirror_corrections(once)
+    for label, cards, corrections in (("of a value the mirror does not have", load_mirror(), {"ogn-187-298": {**fix, "mirror": 2}}),
+                                      ("of another card's name", load_mirror(), {"ogn-187-298": {**fix, "name": "Charm"}}),
+                                      ("of an id the mirror does not have", load_mirror(), {"ogn-999-298": fix}),
+                                      ("a second time", once, None)):
+        try:
+            apply_mirror_corrections(cards, corrections)
+            errors.append(f"a mirror correction {label} was applied")
+        except PipelineError:
+            pass
 
     if len(case_ids) < 3 or len(case_ids) != len(set(case_ids)):
         errors.append("eval suite needs at least three unique executable cases")

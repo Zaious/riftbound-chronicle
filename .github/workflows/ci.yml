@@ -25,6 +25,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: PyYAML, which the checks of this workflow read it with
+        run: python3 -m pip install pyyaml==6.0.3
+
       - name: Data integrity (errata schema/freshness/residue, raw dataset shape, Domain population vs prose)
         run: python3 skill/scripts/check_data_integrity.py
 
@@ -52,7 +55,7 @@ jobs:
       - name: Two set-2 play watches - a spell on an opponent's turn, a card with Power cost N or more (Core 206)
         run: python3 skill/scripts/check_set2_play_watches.py
 
-      - name: "Your spells and abilities deal N bonus damage" lowered with its printed N (Core 713-715)
+      - name: '"Your spells and abilities deal N bonus damage" lowered with its printed N (Core 713-715)'
         run: python3 skill/scripts/check_set2_bonus_damage_text.py
 
       - name: A won combat wakes the winner's and the winning units' watchers before control (Core 468.3.a, 468.3.c, 468.4)
@@ -595,6 +598,9 @@ jobs:
       - name: CI lists every engine check
         run: python3 skill/scripts/check_ci_lists_every_check.py
 
+      - name: "The CI workflow is YAML, and the local runners run every step of it"
+        run: python3 skill/scripts/check_ci_workflow.py
+
       # An empty selection costs the instruction that consumes it, not the whole card.
       - name: Selection granularity, an empty choice ignores its consumer only
         run: python3 skill/scripts/check_selection_granularity.py
@@ -907,7 +913,7 @@ jobs:
         run: python3 skill/scripts/check_deathknell_extra.py
       - name: a death trigger's my battlefield, noted as it died (Kog'Maw)
         run: python3 skill/scripts/check_noted_battlefield.py
-      - name: Reflexive trigger after a Move (package 11, Dragon's Rage): own Chain item, target and Deflect at finalization
+      - name: 'Reflexive trigger after a Move (package 11, Dragon''s Rage): own Chain item, target and Deflect at finalization'
         run: python3 skill/scripts/check_reflexive_move.py
       - name: Play trigger met on a Battlefield and a Move to here (package 11, Blitzcrank - Impassive)
         run: python3 skill/scripts/check_play_to_battlefield_move_here.py
@@ -953,7 +959,7 @@ jobs:
         run: python3 skill/scripts/check_semantics_version.py
       - name: Ending the Main Phase is its own action (package 13, C2)
         run: python3 skill/scripts/check_end_main_phase.py
-      - name: Action space closure: kinds, declaration fields, action key (package 13, C2)
+      - name: 'Action space closure: kinds, declaration fields, action key (package 13, C2)'
         run: python3 skill/scripts/check_action_space.py
       - name: Enumerator against the engine's own acceptance (package 13, C2)
         run: python3 skill/scripts/check_action_differential.py
@@ -961,11 +967,11 @@ jobs:
         run: python3 skill/scripts/check_play_space.py
       - name: per-state completeness receipt
         run: python3 skill/scripts/check_state_receipt.py
-      - name: Game loop: dispatch and the Core 319 Cleanups (package 14)
+      - name: 'Game loop: dispatch and the Core 319 Cleanups (package 14)'
         run: python3 skill/scripts/check_game_loop.py
-      - name: Decision space: every procedure point decision and its options (package 14)
+      - name: 'Decision space: every procedure point decision and its options (package 14)'
         run: python3 skill/scripts/check_decision_space.py
-      - name: Action certificate: a state's actions certified whole for each player (package 15)
+      - name: 'Action certificate: a state''s actions certified whole for each player (package 15)'
         run: python3 skill/scripts/check_action_certificate.py
       - name: Catalogued objects are played as their record says (package 13, C2)
         run: python3 skill/scripts/check_catalogued_declarations.py
@@ -975,7 +981,7 @@ jobs:
         run: python3 skill/scripts/check_trigger_discard_return_self.py
       - name: recycle up to N cards from trashes (Forge of the Future)
         run: python3 skill/scripts/check_recycle_from_trashes.py
-      - name: Hide cost basis: alternative Energy or ignoring costs (Teemo, Guerilla Warfare)
+      - name: 'Hide cost basis: alternative Energy or ignoring costs (Teemo, Guerilla Warfare)'
         run: python3 skill/scripts/check_hide_cost_basis.py
       - name: Owned tagged unit to hand
         run: python3 skill/scripts/check_owned_tagged_unit_to_hand.py
@@ -1085,6 +1091,7 @@ jobs:
           REPO="$GITHUB_WORKSPACE"
           cd "$(mktemp -d)"
           python3 "$REPO/skill/scripts/check_data_integrity.py"
+          python3 "$REPO/skill/scripts/check_ci_workflow.py"
           python3 "$REPO/skill/scripts/check_links.py"
           python3 "$REPO/skill/scripts/check_legend_packets.py"
           python3 "$REPO/skill/scripts/check_deck_primer.py"

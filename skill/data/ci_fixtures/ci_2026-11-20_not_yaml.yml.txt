@@ -1,0 +1,1432 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Every gate below is a real script under skill/scripts/ that exits non-zero on
+# failure -- never an inline assertion written only in this file. Reason: an
+# inline "every packet has exactly 2 Champions" assertion here once went red for
+# five consecutive commits while every locally-runnable script stayed green,
+# because the assertion existed nowhere a developer would run it. If a check is
+# worth having in CI, it's worth being runnable locally by the same command.
+#
+# All checks are also run once from a working directory OUTSIDE the repo, by
+# absolute path, to prove they don't depend on cwd (a portability audit item --
+# the skill is meant to be symlinked/copied anywhere).
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Data integrity (errata schema/freshness/residue, raw dataset shape, Domain population vs prose)
+        run: python3 skill/scripts/check_data_integrity.py
+
+      - name: Empowered counts where a card's text permits it (Core 442.1.c.1, 443.1)
+        run: python3 skill/scripts/check_empower_levels.py
+
+      - name: A replacement sees only the events the rules have (Core 355.6, 370.1.a)
+        run: python3 skill/scripts/check_replacement_precision.py
+
+      - name: Swapping two Units' Might is two Might changes over one snapshot (Core 479)
+        run: python3 skill/scripts/check_swap_might.py
+
+      - name: A limited Might change is remembered, not recomputed (Core 479.4.b)
+        run: python3 skill/scripts/check_might_limit_snapshot.py
+
+      - name: A token card's printed activated abilities are carried, listed and paid (the Gold gear token)
+        run: python3 skill/scripts/check_token_abilities.py
+
+      - name: A card's own Energy reduction per card played this turn or per Mighty unit, with a printed minimum (Core 356.4)
+        run: python3 skill/scripts/check_self_cost_counts.py
+
+      - name: A static aura over the friendly Units of one tag, the source included when it carries it (Core 133.8, 479.3.b)
+        run: python3 skill/scripts/check_tag_auras.py
+
+      - name: Two set-2 play watches - a spell on an opponent's turn, a card with Power cost N or more (Core 206)
+        run: python3 skill/scripts/check_set2_play_watches.py
+
+      - name: "Your spells and abilities deal N bonus damage" lowered with its printed N (Core 713-715)
+        run: python3 skill/scripts/check_set2_bonus_damage_text.py
+
+      - name: A won combat wakes the winner's and the winning units' watchers before control (Core 468.3.a, 468.3.c, 468.4)
+        run: python3 skill/scripts/check_combat_won.py
+
+      - name: A card's own optional Energy, or Energy and one rune, offer for its play (Core 356.2.b)
+        run: python3 skill/scripts/check_set2_energy_offers.py
+
+      - name: A Battlefield's Conquer trigger with N or more Mighty units here (Core 383.2.a.1, 708)
+        run: python3 skill/scripts/check_set2_conquer_mighty.py
+
+      - name: A card an opponent's spells and abilities cannot choose (Core 355.5)
+        run: python3 skill/scripts/check_unchoosable_by_enemies.py
+
+      - name: A permanent's 'Units can't move to base' restricts every such move while it is on the board (Core 359.3.e.6)
+        run: python3 skill/scripts/check_move_to_base_restricted.py
+
+      - name: A Battlefield where Units can't be played (Core 355.2)
+        run: python3 skill/scripts/check_units_not_played_here.py
+
+      - name: A Battlefield no player scores before their Nth turn (Core 471, 472)
+        run: python3 skill/scripts/check_no_score_before_turn.py
+
+      - name: Resource conversion - any amount of Energy or Power paid, that much added (Core 204.3.a, 430)
+        run: python3 skill/scripts/check_resource_conversion.py
+
+      - name: Each attached Equipment of the controller's gives its unit [Assault] (Core 807.2)
+        run: python3 skill/scripts/check_equipment_each_give.py
+
+      - name: A card played only to a battlefield its player conquered this turn (Core 355.2, 471.1)
+        run: python3 skill/scripts/check_conquered_only.py
+      - name: Became Mighty watch (set 2 A2, Fiora; Core 709)
+        run: python3 skill/scripts/check_became_mighty.py
+      - name: Targeting Effects - when you choose me with a spell, a friendly unit (set 2 A2; Core 383.4.b)
+        run: python3 skill/scripts/check_targeted_watch.py
+      - name: A card's own reduction for a play from outside the hand (set 2 A2; Core 356.4)
+        run: python3 skill/scripts/check_cost_not_from_hand.py
+      - name: When you use an activated ability of a gear (set 2 A2; Core 377.2)
+        run: python3 skill/scripts/check_ability_used_watch.py
+      - name: Your units here have a keyword, the source included (set 2 A2; Core 365.1)
+        run: python3 skill/scripts/check_units_here_aura.py
+      - name: A tag given by a card's own text or an Effect Text (set 2 A2; Core 133.8, 435.1.c)
+        run: python3 skill/scripts/check_tag_grant.py
+      - name: An Effect Text's Might while attached this turn (set 2 A2; Core 435.1.c)
+        run: python3 skill/scripts/check_attached_this_turn.py
+      - name: A printed additional cost paid by returning a friendly gear to hand (set 2 A2; Core 356.2.a.1)
+        run: python3 skill/scripts/check_return_cost.py
+      - name: A trigger's base cost returning a unit here to hand (set 2 A2; Core 383.3.b.1, 448.2)
+        run: python3 skill/scripts/check_trigger_return_cost.py
+      - name: An optional printed cost killing a friendly gear (set 2 A2; Core 356.2.b)
+        run: python3 skill/scripts/check_kill_gear_offer.py
+      - name: When I attack or defend one on one; a Might change this combat (set 2 A2; Core 740.2.b)
+        run: python3 skill/scripts/check_one_on_one.py
+      - name: When you defend at a battlefield, move me there (set 2 A2; Core 383.4.f)
+        run: python3 skill/scripts/check_defend_move_there.py
+      - name: If you do, then do this - attach the card a play put on the board (set 2 A3; Core 388.2, 337.2)
+        run: python3 skill/scripts/check_reflexive_after_play.py
+      - name: The first time I conquer each turn (set 2 A2; Core 471.1, 383.1)
+        run: python3 skill/scripts/check_first_conquer.py
+      - name: An "other unit" set of targets, played plainly and copied by Repeat (set 2 A2; Core 820.1.d)
+        run: python3 skill/scripts/check_distinct_target_group.py
+      - name: Up to three units at the same location, a Battlefield or a Base (set 2 A2; Core 355.11, 198.1)
+        run: python3 skill/scripts/check_same_location_group.py
+      - name: Counter a spell unless its controller pays Energy (set 2 A2; Core 426.1, 355.10.e)
+        run: python3 skill/scripts/check_unless_pay.py
+      - name: A payment window's answers are every state the payer's Add Reactions reach (set 2 A2 review; Core 445.2.c)
+        run: python3 skill/scripts/check_payment_window_adds.py
+      - name: Move to a location where there is a unit with the same controller (set 2 A2; Core 355.4.a, 198.1)
+        run: python3 skill/scripts/check_move_same_controller.py
+      - name: Hold and conquer abilities interchangeable through an Effect Text (set 2 A2; Core 383.4.c-d, 435.1.c)
+        run: python3 skill/scripts/check_score_effects_interchangeable.py
+      - name: A friendly unit anywhere and an enemy unit at a battlefield deal their Mights to each other (set 2 A2)
+        run: python3 skill/scripts/check_pair_located.py
+      - name: When you choose or ready me (set 2 A2; Core 383.4.b, 416)
+        run: python3 skill/scripts/check_choose_or_ready_me.py
+      - name: Your Equipment everywhere have Quick-Draw (set 2 A2; Core 819.1.b, 819.1.d)
+        run: python3 skill/scripts/check_quick_draw_aura.py
+      - name: Each Equipment attached to me gives double its base Might bonus (set 2 A2; Core 159.1)
+        run: python3 skill/scripts/check_equipment_bonus_double.py
+      - name: When I conquer or hold - one ability, two trigger conditions (set 2 A2; Core 383.4.c-d)
+        run: python3 skill/scripts/check_conquer_or_hold.py
+      - name: An Effect Text replacement about its Top-Most card (set 2 A2; Core 370.1.b, 435.1.c)
+        run: python3 skill/scripts/check_effect_text_replacement.py
+      - name: The next spell you play this turn gets a Repeat at its own cost (set 2 A2; Core 392, 820.1)
+        run: python3 skill/scripts/check_next_spell_repeat.py
+      - name: A Recycle-from-trash cost limited to one card kind (set 2 A2; Core 417.3)
+        run: python3 skill/scripts/check_recycle_kind_cost.py
+      - name: I have +1 Might for each friendly gear (set 2 A2; Core 479.4.b)
+        run: python3 skill/scripts/check_might_per_gear.py
+      - name: While I'm at a battlefield, opponents can't gain points (set 2 A2; Core 054.1, 473.1)
+        run: python3 skill/scripts/check_opponents_cant_gain_points.py
+      - name: I can be played to a battlefield you're attacking (set 2 A2; Core 355.2.b)
+        run: python3 skill/scripts/check_play_to_attacking_battlefield.py
+      - name: Friendly Repeat costs cost less while you control this battlefield (set 2 A2; Core 356.4.c)
+        run: python3 skill/scripts/check_repeat_cost_discount.py
+      - name: The first friendly non-token gear played each turn costs less (set 2 A2; Core 356.4.b)
+        run: python3 skill/scripts/check_first_gear_discount.py
+      - name: When I die in combat; the first time I win a combat each turn (set 2 A2; Core 383.2.a.1, 468.3)
+        run: python3 skill/scripts/check_die_in_combat.py
+      - name: Choose an opponent; they score a point (set 2 A2; Core 473.1.a.1)
+        run: python3 skill/scripts/check_gain_point_chosen.py
+      - name: As I'm revealed from your deck, Add Energy (set 2 A2; Core 425, 430)
+        run: python3 skill/scripts/check_revealed_from_deck_add.py
+      - name: A reflexive trigger's base cost, paid at finalization (set 2 A2 Guards!; Core 388.4, 383.3.b)
+        run: python3 skill/scripts/check_reflexive_trigger_cost.py
+      - name: Cost [1] or [A] less, one component the payer chooses (set 2 A2; Core 356.4.c)
+        run: python3 skill/scripts/check_either_cost_discount.py
+      - name: Entry paths read the entry-state turn effects (set 2 A2 Bushwhack; boundary)
+        run: python3 skill/scripts/check_entry_paths.py
+      - name: A dual-Domain card's Power, any of its Domains (Core 135.2.e.6.c)
+        run: python3 skill/scripts/check_power_of_domains.py
+      - name: A card's own Energy reduction while its player controls a tagged Unit (Production Surge)
+        run: python3 skill/scripts/check_cost_control_tag.py
+      - name: Spells cost less / more while a permanent is in combat (Vex - Cheerless)
+        run: python3 skill/scripts/check_cost_in_combat.py
+      - name: A Gear played from hand ignoring its Energy cost this turn (Jayce - Man of Progress)
+        run: python3 skill/scripts/check_gear_play_ignoring_energy.py
+      - name: A Gold's Add bonus and the player-level hold trigger (Renata Glasc - Chem-Baroness)
+        run: python3 skill/scripts/check_gold_add_bonus.py
+      - name: Attach or detach a chosen Equipment of the chosen unit's controller (Angle Shot)
+        run: python3 skill/scripts/check_attach_or_detach.py
+      - name: An equipped unit deals its Might one way, then an Equipment detached (Strike Down)
+        run: python3 skill/scripts/check_strike_down.py
+      - name: A unit's conquer of an uncontrolled battlefield (Yone - Blademaster)
+        run: python3 skill/scripts/check_conquer_uncontrolled.py
+      - name: Exhaust your legend as an optional cost; a group move to an open battlefield (Bard - Mercurial)
+        run: python3 skill/scripts/check_bard_mercurial.py
+      - name: Each player's own optional Gold, one more per opponent who took one (Card Sharp)
+        run: python3 skill/scripts/check_card_sharp.py
+      - name: A token per Equipment you control; up to two of them readied (Arise!)
+        run: python3 skill/scripts/check_arise.py
+      - name: A unit that deals no combat damage adds nothing to its side (Ezreal - Dashing)
+        run: python3 skill/scripts/check_no_combat_damage.py
+      - name: Swap with a unit you control, attach one of its Equipment to me, once per turn (Azir - Ascendant)
+        run: python3 skill/scripts/check_azir_ascendant.py
+      - name: Sand Soldiers with Weaponmaster, a token's play keyword, played an Equipment this turn (Azir - Emperor)
+        run: python3 skill/scripts/check_azir_emperor.py
+      - name: Recycle another friendly unit to play a Mech from the trash, cheaper by its Might (Rumble - Hotheaded)
+        run: python3 skill/scripts/check_rumble_hotheaded.py
+      - name: Move, attach up to one Equipment, a conquer trigger granted this turn (Relentless Pursuit)
+        run: python3 skill/scripts/check_relentless_pursuit.py
+      - name: A triggered ability's mode chosen at finalization, not one chosen this turn (for Aphelios - Exalted)
+        run: python3 skill/scripts/check_modal_trigger.py
+      - name: Svellsongur's copy of its Top-Most card's printed text, and Aphelios's modes per instance (set 2 A3)
+        run: python3 skill/scripts/check_copy_text_and_modes.py
+      - name: Linked abilities - a granted Deathknell's banishment played by its granting card (The Zero Drive)
+        run: python3 skill/scripts/check_zero_drive.py
+      - name: If it was an enemy / friendly unit (linked_object_relation)
+        run: python3 skill/scripts/check_linked_object_relation.py
+      - name: If it's an Equipment, you may detach it (linked_object_has_tag, detach subject_ref)
+        run: python3 skill/scripts/check_detach_if_equipment.py
+      - name: Play a unit from hand to a battlefield you control (limited_play entry)
+        run: python3 skill/scripts/check_play_to_controlled_battlefield.py
+      - name: I cost less for each point you scored from holding this turn (hold ledger, power reduction)
+        run: python3 skill/scripts/check_cost_per_hold_point.py
+      - name: When you play this from face down, attach it to a unit you control (here)
+        run: python3 skill/scripts/check_attach_self_from_facedown.py
+      - name: Enemy units or gear chosen this turn with spells or unit abilities (ledger and condition)
+        run: python3 skill/scripts/check_enemy_choices.py
+      - name: Attach a detached / an attached Equipment you control to a unit you control (object_target)
+        run: python3 skill/scripts/check_attach_chosen_equipment.py
+      - name: A Battlefield's ability granted to its controller's Legends (legend_ability_grants)
+        run: python3 skill/scripts/check_granted_legend_ability.py
+
+      - name: Weaponmaster pays a chosen Equipment's Equip cost less one any-domain Power and attaches it (Core 821)
+        run: python3 skill/scripts/check_weaponmaster.py
+
+      - name: Quick-Draw plays an Equipment at Reaction timing and attaches it to a chosen unit you control (Core 819)
+        run: python3 skill/scripts/check_quick_draw.py
+
+      - name: Equip attaches an Equipment to a chosen unit you control, at any location (ADR-0017, Core 818)
+        run: python3 skill/scripts/check_equip.py
+
+      - name: An Equipment's Effect Text is its Top-Most card's, and its own rules text is Inactive while attached (ADR-0017)
+        run: python3 skill/scripts/check_equipment_text.py
+
+      - name: The engine's speed-ups answer as the engine did without them (state_copy, validation cache)
+        run: python3 skill/scripts/check_engine_speedups.py
+
+      - name: A Buff counter contributes its +1 Might (Core 703)
+        run: python3 skill/scripts/check_buff_contributes_might.py
+
+      - name: A card that says you score a point gains it and Scores no Battlefield (Core 473.1)
+        run: python3 skill/scripts/check_gain_point.py
+
+      - name: Broken relative markdown links + fragment anchors
+        run: python3 skill/scripts/check_links.py
+
+      - name: Domain stats reproducibility smoke test
+        run: python3 skill/scripts/compute_domain_stats.py
+
+      - name: Legend packet extraction + shape check
+        run: python3 skill/scripts/check_legend_packets.py
+
+      - name: Deck-primer worked examples follow the eight-section contract
+        run: python3 skill/scripts/check_deck_primer.py
+
+      # Fires when a mode is routed in SKILL.md but the READMEs still describe the
+      # old set -- README maintenance is split from feature work, so this is what
+      # tells the doc author that the code moved.
+      - name: READMEs match routed modes, cited counts, and referenced paths
+        run: python3 skill/scripts/check_readme_sync.py
+
+      # Derives each system's engine-connection status from its artifacts and
+      # fails if any README (or the checklist audit table) claims otherwise.
+      - name: README engine-connection claims match the artifacts
+        run: python3 skill/scripts/check_readme_connection_claims.py
+
+      - name: Deck Coach schema, roles, cases, and artifact regressions
+        run: python3 skill/scripts/check_deck_coach.py
+
+      - name: Card behavior manifest and Deck Coach coverage boundary
+        run: python3 skill/scripts/check_card_behavior_coverage.py
+
+      - name: First R3 pack selection scope and source boundary
+        run: python3 skill/scripts/check_r3_pack_selection.py
+
+      - name: Deck Coach static prototype contract
+        run: python3 skill/scripts/check_deck_coach_prototype.py
+
+      # Advisory (exit 0): lists Tier 2 rows older than the last format event
+      # (set release / ban wave / rules revision) so the next re-check pass has a
+      # worklist. Not a failure -- stale isn't wrong, it's "worth re-checking".
+      - name: Tier 2 freshness report (advisory)
+        run: python3 skill/scripts/check_tier2_freshness.py
+
+      - name: Tournament decklist store (shape, environment, cap, provenance)
+        run: python3 skill/scripts/check_tournament_lists.py
+
+      - name: P2-A manual-authority protocol regressions
+        run: python3 skill/scripts/check_p2a_protocol.py
+
+      - name: P2-A static prototype contract
+        run: python3 skill/scripts/check_p2a_prototype.py
+
+      - name: Rule Consult sources, cases, schema, and authority regressions
+        run: python3 skill/scripts/check_rule_consult.py
+
+      - name: Bilingual rules-index retrieval, ranking, and stale masking
+        run: python3 skill/scripts/check_rules_index.py
+
+      - name: Sovereign rules core timing and permission conformance
+        run: python3 skill/scripts/check_rules_core.py
+
+      - name: Typed effect IR atomic semantics and fail-closed coverage
+        run: python3 skill/scripts/check_effect_ir.py
+
+      # Properties over generated programs rather than chosen ones: a case
+      # author picks inputs, and unconsciously picks the ones that work.
+      - name: Effect IR purity, determinism, atomic rollback, and hash portability
+        run: python3 skill/scripts/check_effect_ir_properties.py
+
+      - name: Atomic timing and typed-effect resolution bridge
+        run: python3 skill/scripts/check_resolution_bridge.py
+
+      - name: Shared engine-check envelope and runner
+        run: python3 skill/scripts/check_engine_check.py
+
+      # Runs the commands the reference actually prints, against the bundled
+      # example inputs. Documented commands otherwise rot silently -- a reader
+      # finds the breakage, not CI.
+      - name: Documented engine-check CLI commands and failure surface
+        run: python3 skill/scripts/check_engine_check_cli.py
+
+      # ADR-0002: the manifest is derived from the engine, so a stale committed
+      # copy, an over- or under-stated capability, or a tampered build hash
+      # all fail here rather than in a consumer.
+      - name: Engine capability manifest derives from the engine and binds optionally
+        run: python3 skill/scripts/check_capability_manifest.py
+
+      # ADR-0003 Phase A: caller-supplied candidates only. Fails on hidden
+      # information reaching a Player 2 query, on hindsight facts changing a
+      # verdict, on any complete-action-set claim, and on stale fixtures.
+      - name: Bounded legal-action service reaches all five verdicts and never enumerates
+        run: python3 skill/scripts/check_legal_action.py
+
+      # R5-A: measurement only. Runs every existing fixture through the real
+      # engines; fails on a stale report, an empty abstention bucket, or any
+      # search/policy/P2-S claim.
+      - name: R5-A coverage and abstention report is deterministic and refuses learning claims
+        run: python3 skill/scripts/check_r5a_report.py
+
+      # R3-A0: the Annie / Master Yi clause inventory is generated from the
+      # card snapshot plus errata; fails when stale, when a selected card does
+      # not resolve to an Origins printing, when any program id appears (A0
+      # builds none), or when the manifest is anything but draft.
+      - name: R3-A0 clause inventory derives from card text and errata, draft only
+        run: python3 skill/scripts/check_r3_inventory.py
+
+      # C-13: R3-A1 locators, decision points, fixture drafts and decision
+      # packets. Fails when stale, when a clause lacks a Core citation, or when
+      # any draft smuggles an expected outcome or a program in.
+      - name: R3-A1 ledger cites Core for every clause and drafts fixtures without outcomes
+        run: python3 skill/scripts/check_r3a1_ledger.py
+
+      # ADR-0006: Deck Coach consumes engine-check.v1 as rules-consistency
+      # evidence only. Fails if attaching a check changes content, if the pair
+      # is split, if a decision is resolved in the session, or if the prototype
+      # renders anything but the shared read-only viewer.
+      - name: Deck Coach engine-evidence intake is consume-only and content-preserving
+        run: python3 skill/scripts/check_deck_coach_engine_intake.py
+
+      # ADR-0005 C-14: engine-decisions.v1, derived target status, object
+      # identity across non-board transitions, multi-target expansion with
+      # typed instruction outcomes. Fails on caller-overridden targeting, on a
+      # stale or wrong-stage decision being applied, and on a revalidation that
+      # accepts an object that has been through a non-board zone.
+      - name: Engine decisions, typed selectors, object identity and mistarget traces
+        run: python3 skill/scripts/check_engine_decisions.py
+
+      # ADR-0005 C-15: the play transaction is atomic — every failure after
+      # payment restores the pre-play state — and the cost receipt is the only
+      # evidence a cost predicate may test.
+      - name: Atomic play transaction, typed cost receipts, cost predicates
+        run: python3 skill/scripts/check_play_transaction.py
+
+      # ADR-0005 C-16: return, recall and channel are three events. Fails if a
+      # return keeps anything of the old object, a recall fires as a move or
+      # drops damage, or a short channel claims full completion.
+      - name: Return, recall and channel are distinct zone events
+        run: python3 skill/scripts/check_zone_ops.py
+
+      # ADR-0005 C-17: linked predicates read the earlier instruction's event
+      # (a replaced action is not performed) and "If this kills it" is a
+      # reflexive trigger built only after Cleanup with 429.5.c attribution.
+      - name: Linked-result predicates and conditional reflexive triggers
+        run: python3 skill/scripts/check_linked_predicates.py
+
+      # C-18: card programs are fixtures with cited expectations; the behavior
+      # manifest is derived from them passing. Fails on a claim outranking
+      # its evidence, a stale clause gaining a program, or a stale output.
+      - name: R3-A1 card programs pass and the behavior manifest is derived from them
+        run: python3 skill/scripts/check_r3a1_programs.py
+
+      # Source-level uniqueness: one dispatch branch per supported op in
+      # _apply_one, no duplicated top-level def/class (a patch applied twice
+      # once left a dead second copy of three ops).
+      - name: Effect IR dispatch is unique per operation
+        run: python3 skill/scripts/check_op_dispatch.py
+
+      # ADR-0007 C-19: permanents enter by an explicit procedure; play
+      # triggers fire on play completion; open-Battlefield permission is
+      # checked at play. Fails on a claimed control transfer or a trigger
+      # raised by mere entry.
+      - name: Permanent entry, play triggers, open-Battlefield permission
+        run: python3 skill/scripts/check_permanent_play.py
+
+      # A triggered ability's targets are bound when it is finalized and recorded on
+      # the chain item; resolution uses the record and never re-chooses. Its program is
+      # dispatched by ID and refused if the content under that ID changed.
+      - name: Trigger finalization binds targets and dispatches the program by content
+        run: python3 skill/scripts/check_trigger_finalization.py
+
+      # A triggered ability's base cost ("[do X] to [do Y]" opening its effect, Core 204.1.c,
+      # 383.3.b) is paid as it is finalized, with the play transaction's cost machinery;
+      # declined or unpayable, the ability leaves the Chain unfinalized and nothing is paid
+      # (405.2, 203.3); resolution reads the receipt and pays nothing again.
+      - name: Trigger base cost paid at finalization
+        run: python3 skill/scripts/check_trigger_cost.py
+
+      # An effect-driven play (Core 420.3): the instruction takes the play's step 1 - the card to
+      # the Chain, Pending (354) - and the play transaction takes steps 2 to 5 from there once the
+      # effect has resolved (354.3), with the effect's permission and cost change; an unpayable
+      # play is cancelled (358.5) and the effect's earlier instructions stand (GPT 2026-09-25).
+      - name: Effect-driven play through the play transaction
+        run: python3 skill/scripts/check_limited_play.py
+      - name: A triggered ability plays its own card from the trash
+        run: python3 skill/scripts/check_limited_play_self.py
+      - name: A card from a Main Deck banished, then played from Banishment
+        run: python3 skill/scripts/check_limited_play_deck.py
+      - name: Effect victory (The Grand Plaza, Core 195-196)
+        run: python3 skill/scripts/check_effect_victory.py
+      - name: Damage prevention (Unyielding Spirit, Kayn - Unleashed)
+        run: python3 skill/scripts/check_damage_prevention.py
+      - name: Option branch (Qiyana - Victorious)
+        run: python3 skill/scripts/check_option_branch.py
+      - name: A banished card played by its owner to their Base (package 9, Portal Rescue)
+        run: python3 skill/scripts/check_owner_play.py
+      - name: A Unit's Might raised this turn to another's (package 9, Convergent Mutation)
+        run: python3 skill/scripts/check_raise_might.py
+      - name: The next spell played this turn deals Bonus Damage (package 9, Ravenborn Tome)
+        run: python3 skill/scripts/check_next_spell_bonus.py
+      - name: A spell played from the trash recycled as it leaves the Chain (package 9, Kai'Sa)
+        run: python3 skill/scripts/check_chain_leave_recycle.py
+      - name: An opponent's Move to another Battlefield (package 9, Volibear - Imposing)
+        run: python3 skill/scripts/check_opponent_move_watch.py
+      - name: Any number of buffs (package 9, Lee Sin - Ascetic)
+        run: python3 skill/scripts/check_buff_count.py
+      - name: A card banished as it is seen from the top, then played for [A] (package 9, Nocturne)
+        run: python3 skill/scripts/check_seen_banish.py
+      - name: Ready and buff watches (package 10)
+        run: python3 skill/scripts/check_ready_buff_watch.py
+      - name: Conquer unit-count condition (package 10)
+        run: python3 skill/scripts/check_conquer_unit_count.py
+      - name: End-of-turn at-battlefield condition (package 10)
+        run: python3 skill/scripts/check_end_of_turn_at_battlefield.py
+      - name: Counter a targeted spell (package 10)
+        run: python3 skill/scripts/check_counter_target.py
+      - name: Target state and otherwise (package 10)
+        run: python3 skill/scripts/check_target_state_otherwise.py
+      - name: Optional exhaust cost (package 10)
+        run: python3 skill/scripts/check_optional_exhaust_cost.py
+      - name: Paid additional cost play trigger (Clockwork Keeper)
+        run: python3 skill/scripts/check_paid_additional_cost.py
+      # A card's printed non-resource additional costs (Core 356.2.a.1, 356.2.b.1, 356.7): a mandatory
+      # kill of a chosen friendly unit or no play; an optional discard / buff / any-number offer is
+      # the player's choice and switches on its linked cost reduction (356.1.b.1, 356.4, 356.6).
+      - name: Printed additional costs and their linked cost modifications
+        run: python3 skill/scripts/check_printed_costs.py
+
+      # A permanent's discount on its controller's cards of one printed tag (Core 356.4.a, 356.4.e): only
+      # while it is on the board, only the controller's tagged cards, to the discount's own minimum.
+      - name: Granted cost discounts on tagged cards
+        run: python3 skill/scripts/check_granted_cost_discounts.py
+
+      # "Spend any number of buffs." as an instruction (Core 702.2.b, 704.1, 355.18): its player chooses on
+      # resolution among the Units they control with a buff; a linked Channel / Draw counts how many were spent.
+      - name: Spend any number of buffs, and a count read off it
+        run: python3 skill/scripts/check_spend_buffs.py
+
+      # A triggered ability's program runs with the identity its source had when it
+      # triggered, recorded on the chain item; the relational "here" (location_ref)
+      # resolves fresh at execution and refuses by name when the source left, changed
+      # or was never recorded.
+      - name: Relational location_ref (here)
+        run: python3 skill/scripts/check_location_ref.py
+      - name: Trigger source identity reaches the program
+        run: python3 skill/scripts/check_trigger_source_identity.py
+      - name: When I attack or defend - one ability, two trigger conditions
+        run: python3 skill/scripts/check_attack_or_defend_trigger.py
+      - name: Equal to my Might - an amount read on execution
+        run: python3 skill/scripts/check_amount_ref.py
+      - name: Tokens a program cannot name - minted at execution, "here" read at execution
+        run: python3 skill/scripts/check_token_minting.py
+      - name: Watchers wired into play and resolution
+        run: python3 skill/scripts/check_watch_wiring.py
+      - name: play watchers wake when the card resolves, never when it is countered (Core 420.4.a)
+        run: python3 skill/scripts/check_play_trigger_timing.py
+      - name: A Standard Move wakes watchers, the Nth time I move, and a Legend's Conquer and end-of-turn triggers
+        run: python3 skill/scripts/check_move_count_and_legend_triggers.py
+      - name: A watcher listens where its card's text makes it work (a trash-active trigger, Core 383.2.c.1)
+        run: python3 skill/scripts/check_watch_active_zone.py
+      - name: A Chosen Champion returns from the trash to an empty Champion Zone (Core 103.3.a.3, 108.3.c.1)
+        run: python3 skill/scripts/check_chosen_champion.py
+      - name: A Move's destination is chosen at play or finalization, never at resolution (Core 355.4, 355.15); a trigger with no legal option leaves the Chain (Core 403.4)
+        run: python3 skill/scripts/check_move_destination_at_choice.py
+      - name: Where a triggered ability works (the trash), the Nth card played this turn, a non-Recruit death
+        run: python3 skill/scripts/check_trigger_zones.py
+      - name: A watched trigger's "it" is its event's object as it was; designations and a Unit leaving a Battlefield wake watchers
+        run: python3 skill/scripts/check_trigger_referent.py
+      - name: A Might change over every unit of a side, Base and Battlefield
+        run: python3 skill/scripts/check_bulk_might.py
+
+      - name: Printed static auras - a unit's over the other friendly units at its Battlefield, a Battlefield's over the units at it
+        run: python3 skill/scripts/check_static_auras.py
+      - name: Printed keyword auras - Ganking at a Battlefield, Assault / Shield here, Vision to the other friendly units (817.2)
+        run: python3 skill/scripts/check_keyword_auras.py
+      - name: Conditional passives - buffed, discarded this turn, Mighty from the layers in progress (478.4); Might per count
+        run: python3 skill/scripts/check_conditional_passives.py
+      - name: Conditional entry - "If an opponent's score is within N / controls a battlefield, I enter ready." (364.3.a, 369.3)
+        run: python3 skill/scripts/check_conditional_entry.py
+      - name: A printed decrease over Stunned enemy units here, with its floor recomputed each time (424.1.a, 479.4.b)
+        run: python3 skill/scripts/check_stunned_aura.py
+      - name: Other friendly units enter ready - a permanent's entry grant to its side's cards and tokens (369.3, 365.1)
+        run: python3 skill/scripts/check_granted_entry_state.py
+      - name: A delayed trigger at the end of this turn carrying its own program (391.2, 355.5.b, 359.3.e.16)
+        run: python3 skill/scripts/check_delayed_this_turn.py
+      - name: Printed tags, and a play trigger conditioned on controlling a tag (133.8, 383.2.a.1)
+        run: python3 skill/scripts/check_object_tags.py
+      - name: Set 2 - entry conditions on another Dragon, other units in base, cards in hand; a friendly keyword aura (364.3.a, 369.3, 365.1)
+        run: python3 skill/scripts/check_set2_entries.py
+      - name: Set 2 - a play trigger on N or more gear; a draw per other battlefield your side controls (383.2.a.1, 190.2.b)
+        run: python3 skill/scripts/check_set2_counts.py
+      - name: Set 2 - trigger costs of any-Domain Power and of killing the source; an attacking-unit target; a Legend target (383.3.b.1, 429.1.a.1)
+        run: python3 skill/scripts/check_set2_costs.py
+      - name: Set 2 - tokens enter ready; Might with another friendly unit here; a same-battlefield swap; a unit or gear from your trash (369.3, 364.3.a, 355.11)
+        run: python3 skill/scripts/check_set2_s4.py
+      - name: Set 2 - when I move from a battlefield; when you buff me; when a friendly unit dies (383.1)
+        run: python3 skill/scripts/check_set2_triggers.py
+      - name: Set 2 - a Deathknell's 'if I died alone' / 'if I was [Mighty]', read as its abilities are noted (383.2.a.1, 808.1.d.2)
+        run: python3 skill/scripts/check_set2_deathknell.py
+      - name: Set 2 - 'equal to my [Assault]'; a killed unit's Might as it died; a linked amount on a this-turn give (807.2, 359.3.e.12)
+        run: python3 skill/scripts/check_set2_amounts.py
+      - name: Set 2 - 'another' across a card's own choices is a different object (355.9.b)
+        run: python3 skill/scripts/check_set2_distinct.py
+      - name: Set 2 - the top N cards of a Main Deck put into the trash, a short deck Burning Out (432.1.b)
+        run: python3 skill/scripts/check_set2_trash_top.py
+      - name: Set 2 - a card of the hand put on the top or bottom of the Main Deck, chosen privately (355.10.a, 124)
+        run: python3 skill/scripts/check_set2_hand_to_deck.py
+      - name: Set 2 - 'for each enemy unit there' on a give, counted as it executes (359.3.f.2)
+        run: python3 skill/scripts/check_set2_per_there.py
+      - name: Set 2 - 'that much' is the excess an excess-damage conquer trigger noted, bound only by the engine (383.2.a.1)
+        run: python3 skill/scripts/check_set2_excess.py
+      - name: Set 2 - 'my keywords' granted this turn, the source's as it executes (479.3, 359.3.f.2)
+        run: python3 skill/scripts/check_set2_keywords_of.py
+      - name: Set 2 - any number of your token units moved to the source's Battlefield (359.3.f.2)
+        run: python3 skill/scripts/check_set2_tokens_here.py
+      - name: Set 2 - the next damage to a chosen unit this turn prevented, once; then a draw (370, 205, 124)
+        run: python3 skill/scripts/check_set2_prevent_next.py
+      - name: Set 2 - 'when a friendly unit is played this turn, buff it' - a repeating play-waiting delayed trigger (383.1, 427)
+        run: python3 skill/scripts/check_set2_rally.py
+      - name: Set 2 - 'if it's attacking, deal 4 to it instead' - one Deal, the larger while the target attacks (359.3.d)
+        run: python3 skill/scripts/check_set2_instead.py
+      - name: Set 2 - 'if it's a gear, draw it. Otherwise, recycle it' - the revealed card's kind (425.2, 359.3.e.14)
+        run: python3 skill/scripts/check_set2_revealed_kind.py
+      - name: Set 2 - a revealed card picked, banished and played; the rest drawn or recycled (420.3, 428)
+        run: python3 skill/scripts/check_set2_reveal_banish_play.py
+      - name: Set 2 - 'you may play it here' - the source's Battlefield one more location the unit may enter (355.2.b)
+        run: python3 skill/scripts/check_set2_play_here_option.py
+      - name: Set 2 - 'when you play me or when I hold' - one ability, a Play Effect and a Hold Effect (383.4.a, 383.4.d)
+        run: python3 skill/scripts/check_set2_play_or_hold.py
+      - name: Set 2 - a looked-at card of a kind revealed to every player and drawn; the rest recycled (425, 414)
+        run: python3 skill/scripts/check_set2_reveal_draw_looked.py
+      - name: Set 2 - Assault equal to the enemy units here; Might and a keyword on the Power spent this turn (807.2, 357.1)
+        run: python3 skill/scripts/check_set2_counted_keywords_and_power_spent.py
+      - name: Set 2 - friendly units played from anywhere but a hand have [Accelerate] (805.1.b, 805.2.a)
+        run: python3 skill/scripts/check_set2_played_unit_grant.py
+      - name: Set 2 - another friendly unit here with less Might saved from death; a look before a reveal from a deck (374, 425)
+        run: python3 skill/scripts/check_set2_death_and_reveal_preludes.py
+      - name: Set 2 - counter an enemy spell or ability that chose a friendly unit or gear - a Chain item as the target (426.1, 355.7)
+        run: python3 skill/scripts/check_set2_counter_chain_item.py
+      - name: Set 2 - a public choice among revealed cards, 'ready your legend' chosen as it resolves, one return over units and gear (425.1, 355.10.g)
+        run: python3 skill/scripts/check_set2_a1_review.py
+      - name: Recruit unit tokens played here, and the Legion ability over them (187.1, 359.3.f.2, 812.1.b.1)
+        run: python3 skill/scripts/check_recruit_tokens_here.py
+
+      # Every engine check is listed in this workflow; one that is not has never run.
+      - name: CI lists every engine check
+        run: python3 skill/scripts/check_ci_lists_every_check.py
+
+      # An empty selection costs the instruction that consumes it, not the whole card.
+      - name: Selection granularity, an empty choice ignores its consumer only
+        run: python3 skill/scripts/check_selection_granularity.py
+
+      # The grammar builder once wrote to a hard-coded sibling worktree. Run from a
+      # second checkout, it must write only that checkout's grammar.
+      - name: Grammar builder writes only its own checkout
+        run: python3 skill/scripts/check_grammar_builder_paths.py
+
+      # Core 190.3.a: an opposing Unit at a controlled Battlefield means Contested; a
+      # board without it is refused, and the engine's own arrivals apply it (190.3.a.1).
+      - name: Contested invariant and arrival
+        run: python3 skill/scripts/check_contested_invariant.py
+
+      # Core 807: Assault adds its summed value to Might only while the Unit is the Attacker.
+      - name: Assault
+        run: python3 skill/scripts/check_assault.py
+
+      # Core 174.8: a Legend activates from its Legend Zone and pays its own exhaust cost;
+      # the Legend Zone stays out of every board selector (ADR-0012).
+      - name: Legend activation
+        run: python3 skill/scripts/check_legend_activation.py
+
+      # Core 812: Legion is active once another card its controller Finalized this turn is on record.
+      - name: Legion
+        run: python3 skill/scripts/check_legion.py
+
+      # Core 817: a Vision permanent's play completion schedules the engine's Predict 1.
+      - name: Vision
+        run: python3 skill/scripts/check_vision.py
+
+      # Core 816: a Temporary permanent is killed at the start of its controller's Beginning Phase, before scoring.
+      - name: Temporary
+        run: python3 skill/scripts/check_temporary.py
+
+      # Core 479.4.b / 356.4, 356.6: a passive Might increase by points, a reduction per card in the trash.
+      - name: Dynamic Might and cost
+        run: python3 skill/scripts/check_dynamic_values.py
+
+      # ADR-0007 C-20: the Battlefield is the target, affected units are not;
+      # Bonus Damage is summed once and added before Prevent sees the amount.
+      - name: Battlefield targets, criteria expansion, Bonus Damage
+        run: python3 skill/scripts/check_area_and_bonus.py
+
+      # ADR-0007 C-21: entry replacements, effective_might, and the Ending /
+      # Expiration steps. Fails if anything expires before the end-of-turn
+      # triggers finish or another turn's effects are cleared.
+      - name: Entry replacements, conditional passives, Ending and Expiration steps
+        run: python3 skill/scripts/check_turn_steps.py
+
+      # ADR-0007 C-22: named instruction condition, Move triggers only on a
+      # Move, and discard by the player's private card_selection. Fails if an
+      # empty-handed discard still draws or a hand leaks into the decision.
+      - name: Instruction conditions, Move triggers, private discard
+        run: python3 skill/scripts/check_conditions_and_discard.py
+
+      # ADR-0007 C-23: Deflect adds mandatory any-domain Power per choice;
+      # two legal allocations are never auto-picked.
+      - name: Deflect and any-domain Power allocation
+        run: python3 skill/scripts/check_deflect.py
+
+      # ADR-0007 C-24: granted replacements bind to an identity for one turn
+      # and stop applying after use, expiry, or a leave-and-return.
+      - name: Granted replacements
+        run: python3 skill/scripts/check_granted_replacement.py
+
+      # ADR-0008 C-26: Combat is staged and opened by explicit two-state
+      # procedures; designations follow presence; triggers fire once per identity.
+      - name: Combat staging, opening and designations
+        run: python3 skill/scripts/check_combat_staging.py
+
+      # ADR-0008 C-27: Shield only while defending, alone is team-aware, a
+      # Battlefield's Defend trigger follows its controller, this-combat grants
+      # bind to the Combat in progress.
+      - name: Combat-relative characteristics and Battlefield Defend triggers
+        run: python3 skill/scripts/check_combat_characteristics.py
+
+      # ADR-0008 C-28: the Standard Move is a player action with a simultaneous
+      # exhaust cost and one destination; Ganking only adds Battlefield-to-Battlefield.
+      - name: Standard Move and Ganking
+        run: python3 skill/scripts/check_standard_move.py
+
+      # ADR-0008 C-29: "in combat" is read from designations under the procedure
+      # context, never inferred; mutual Might damage is one simultaneous action.
+      - name: Active-Combat criteria and mutual Might damage
+        run: python3 skill/scripts/check_combat_area_and_mutual.py
+
+      # ADR-0008 C-30: the official 467.2.c examples are goldens; assignment is a
+      # complete player decision; replacement previews are recorded, not applied.
+      - name: Combat Damage assignment
+        run: python3 skill/scripts/check_combat_damage_assignment.py
+
+      # ADR-0008 C-31: receipts are Dealt once, kills are attributed to the Combat
+      # Damage sources, death triggers settle before the result, Recall is No
+      # Result, and control resolution is abstained as the G2 boundary.
+      - name: Combat Deal, Cleanup, result and closure
+        run: python3 skill/scripts/check_combat_resolution.py
+
+      # Codex Round D review-fix: the counterexamples the first delivery lacked.
+      - name: Combat review-fix counterexamples
+        run: python3 skill/scripts/check_combat_review_fix.py
+
+      # ADR-0009 C-33: control resolution is atomic, Conquer scores once per
+      # Battlefield per turn, the Final Point rule draws instead or refuses on
+      # Burn Out, Score triggers come from modelled board sources only.
+      - name: Battlefield control resolution and Conquer scoring
+        run: python3 skill/scripts/check_control_resolution.py
+
+      # ADR-0009 C-34: Non-Combat Showdowns are staged as a set and opened by
+      # the Turn Player's choice, their close hands a sole occupant to control
+      # resolution, and the board Cleanup exempts only what is ongoing.
+      - name: Non-Combat Showdowns and board Cleanup
+        run: python3 skill/scripts/check_showdown_and_board_cleanup.py
+
+      # ADR-0009 C-35: Hold scores every controlled Battlefield not yet scored
+      # this turn with no Final Point restriction, the Hold triggers are one
+      # batch, and the victory condition is reported as facts only.
+      - name: Scoring Step (Hold) and victory facts
+        run: python3 skill/scripts/check_scoring_step.py
+
+      # ADR-0010 C-36: Cleanup step 1 ends the game for a strict leader only,
+      # a tie continues, the frozen snapshot refuses every procedure at the
+      # shared entries, declared endings never carry a derived reason, and the
+      # reward projection reads nothing but the terminal.
+      - name: Terminal state, game-over guard and reward projection
+        run: python3 skill/scripts/check_terminal_state.py
+
+      # ADR-0010 C-37: a Draw Burns Out with an external randomization receipt
+      # and a beneficiary, repeats to an immediate victory only from the
+      # second Burn Out, and every Draw entry writes the typed terminal event
+      # inside its own two-state commit.
+      - name: Burn Out on Draw, randomization receipts and the terminal bridge
+        run: python3 skill/scripts/check_burn_out.py
+
+      # ADR-0010 C-38: the Start of Turn is a typed state machine reached only
+      # by its own procedures, each transition makes a Cleanup outstanding,
+      # the First Turn Process comes from the Mode of Play or explicit facts,
+      # and the turn transition keeps the first player once.
+      - name: Start of Turn state machine and turn transition
+        run: python3 skill/scripts/check_turn_cycle.py
+
+      # ADR-0010 C-39: one Cleanup is one atomic run of steps 1-10a with the
+      # 322 follow-ups; death triggers stay Pending and nothing resolves; a
+      # decision or an unsupported step commits nothing.
+      - name: Atomic Cleanup orchestration and 322 iterations
+        run: python3 skill/scripts/check_cleanup_orchestration.py
+      # ADR-0011 §1–2: the typed choice specification, modal programs, private-option redaction.
+      - name: Choice grammar, modal abilities and card_ordering (C-40)
+        run: python3 skill/scripts/check_choice_grammar.py
+      # ADR-0011 §3: look-at / reveal marks, the player's card_ordering put-back, Recycle as one action, Predict.
+      - name: Look, reveal, put back, recycle and predict (C-41)
+        run: python3 skill/scripts/check_look_reveal.py
+      # ADR-0011 §4: the payment catalogue, activated abilities, [Repeat], restricted Add resources.
+      - name: Cost catalogue, activated abilities and restricted resources (C-42)
+        run: python3 skill/scripts/check_costs_and_activation.py
+      # ADR-0011 §5: Banish, Counter with its timing-chain removal, and [Burn N].
+      - name: Banish, counter and burn (C-43)
+        run: python3 skill/scripts/check_banish_counter_burn.py
+      # ADR-0012 §1–2: typed play sources, cost overrides, Ambush, Unique as a deck constraint.
+      - name: Play sources, cost overrides and Ambush (C-44)
+        run: python3 skill/scripts/check_play_sources.py
+      # ADR-0012 §3: the Battlefield's Facedown Zone, the Hide action, playing from Hidden.
+      - name: Hidden, facedown zones and the Hide action (C-45)
+        run: python3 skill/scripts/check_hidden.py
+      # ADR-0012 §4: attachments, the Top-Most card and the derived detach destination.
+      - name: Attachments, Top-Most and detach destinations (C-46)
+        run: python3 skill/scripts/check_attachments.py
+      # ADR-0012 §5, §7: Legends and the Champion Zone as objects; the copy request fails closed.
+      - name: Legends, the Champion Zone and the copy request (C-47)
+        run: python3 skill/scripts/check_legends.py
+      # ADR-0012 §6: the token catalogue is promoted by hand; nothing is automatic.
+      - name: Token catalogue and its manual promotion (C-48)
+        run: python3 skill/scripts/check_token_catalog.py
+      # ADR-0013 §1-2: the canonical continuous effects and the Core 478-482 layer engine.
+      - name: Continuous effects, migration and the layer engine (C-49)
+        run: python3 skill/scripts/check_continuous_effects.py
+      # ADR-0013 §3, §6: condition.v1 and its four consumers.
+      - name: Typed conditions and their consumers (C-50)
+        run: python3 skill/scripts/check_conditions.py
+      # ADR-0013 §4: no keyword is claimed without a production the engine really has.
+      - name: Keyword catalogue derived from the engine (C-51)
+        run: python3 skill/scripts/check_keyword_catalog.py
+      # ADR-0013 §5: Empower, Buff and XP as state, with the three costs that spend them.
+      - name: Empower, Buff and XP primitives (C-52)
+        run: python3 skill/scripts/check_empower_xp.py
+      # P1b 2026-09-09: buff/empower/disempower take the typed decision_ref target the other
+      # single-object ops take; wrong decisions are refused each in its own way; no all-buff.
+      - name: Buff, Empower and Disempower through a decision_ref target
+        run: python3 skill/scripts/check_buff_decision_target.py
+      # P1b 2026-09-09: the one DYNAMIC exception. mutual_damage_current_might's damage is
+      # each Unit's Might read at resolution, so the op takes no authored `amount`.
+      - name: mutual_damage_current_might takes no authored amount
+        run: python3 skill/scripts/check_mutual_damage_no_amount.py
+      # selection-binding.v1 (2026-09-10): the engine, not only the reference layer.
+      # A reference to an earlier choice is bound to the candidates, the rule, the
+      # visibility and the origin it was made under, or it is refused by name.
+      - name: selection binding holds end to end in the engine
+        run: python3 skill/scripts/check_selection_binding_engine.py
+      # Codex 2026-09-10: the selector-group `self` path. A typed reference the
+      # engine alone resolves, never a forgeable magic string.
+      - name: the typed self-reference binds identity and refuses by name
+        run: python3 skill/scripts/check_object_ref_self.py
+      # ADR-0013 §6: the Effect Text of attachments in the Ability layer, and copy over modelled traits.
+      - name: Effect Text append and copy (C-53)
+        run: python3 skill/scripts/check_effect_text_and_copy.py
+      # ADR-0014 §1: one action, several causally linked semantic events, with
+      # the two visibility levels and no generic per-operation event.
+      - name: Semantic event catalogue (C-54)
+        run: python3 skill/scripts/check_game_events.py
+      # ADR-0014 §2: cross-object watchers, delayed triggers bound to identity,
+      # per-turn counters and trigger multipliers.
+      - name: Watchers, delayed triggers and counters (C-55)
+        run: python3 skill/scripts/check_watchers.py
+      # ADR-0014 §3: the Core ordering law and the sequence rules, with the
+      # rulebook's own Zhonya and Soraka examples as golden fixtures.
+      - name: Replacement grammar and ordering law (C-56)
+        run: python3 skill/scripts/check_replacement_grammar.py
+      # ADR-0015 §2: the Cleanup's step 5 Recall and Hidden removal, on the
+      # working state the rest of the Cleanup acts on.
+      - name: Cleanup step 5 Recall and Hidden removal (C-58)
+        run: python3 skill/scripts/check_cleanup_recall.py
+      # ADR-0015 §1: bounded enumeration with per-family abstention and a
+      # complete_action_set that stays false.
+      - name: Bounded legal-action enumeration (C-57)
+        run: python3 skill/scripts/check_legal_enumeration.py
+      # ADR-0015 §3: Skirmish and War, and the Removal of a Player.
+      - name: Free-for-all and the Removal of a Player (C-59)
+        run: python3 skill/scripts/check_free_for_all.py
+      # ADR-0016 §1–§2: the clause grammar, its two fixtures per production,
+      # and the corpus round trip under canonical equality.
+      - name: Clause grammar and dual compilation (C-60, C-61)
+        run: python3 skill/scripts/check_clause_grammar.py
+      # ADR-0016 §3: what the grammar does not parse, ranked and reported.
+      - name: Coverage debt ledger (C-62)
+        run: python3 skill/scripts/check_coverage_debt.py
+      # Every all-packs reader goes through one search path; a private overlay
+      # adds packs by naming directories, and a bad path is refused, not skipped.
+      - name: Pack search path
+        run: python3 skill/scripts/check_pack_locator.py
+      # evidence-pack.v1: an answer's receipts, re-run by the public verifier;
+      # three forgeries must each be caught on their own field.
+      - name: Evidence pack build/verify
+        run: python3 skill/scripts/check_evidence_pack.py
+      # DP-90: printed card text runs sentences together and puts reminder text
+      # mid-card; the splitter reads that, on synthetic shapes.
+      - name: Clause splitting
+        run: python3 skill/scripts/check_clause_splitting.py
+      # Round H DP-89: Deathknell bound to the real death event, its timing and
+      # its identity - not a label parsed onto an object.
+      - name: Deathknell
+        run: python3 skill/scripts/check_deathknell.py
+      # Round H: the narrow self-card conditional fixed Energy reduction - one
+      # number for the payment path and the enumeration, floored, abstaining
+      # by name when a fact is missing.
+      - name: Self-card cost reduction
+        run: python3 skill/scripts/check_self_cost_reduction.py
+      # Round H DP-92 (Core 805, 806): [1][C] by explicit choice, matching the
+      # Domain, bound to this card and this play.
+      - name: Accelerate
+        run: python3 skill/scripts/check_accelerate.py
+      - name: exclude_source_identity (Round H)
+        run: python3 skill/scripts/check_exclude_source.py
+      - name: card-self optional additional cost (Round H)
+        run: python3 skill/scripts/check_card_self_cost.py
+      - name: modal clauses (Round H)
+        run: python3 skill/scripts/check_modal_clause.py
+      - name: replacement subject (Round H)
+        run: python3 skill/scripts/check_replacement_subject.py
+      - name: cost-comparison.v1 (DP-93)
+        run: python3 skill/scripts/check_cost_comparison.py
+      - name: chosen Move destination (Core 429)
+        run: python3 skill/scripts/check_move_destination.py
+      - name: printed Battlefield passives - Bonus Damage to units here, an additional facedown card (Core 713-715, 107.3.b.1)
+        run: python3 skill/scripts/check_battlefield_passives.py
+      - name: a look's own sets - recycle the rest, recycle up to both and put the others back (Core 417.4, 425.4.a, 437.1.a)
+        run: python3 skill/scripts/check_look_session_sets.py
+      - name: a trigger's own board choice is made as it resolves, not a re-chosen target (Core 355.10.f)
+        run: python3 skill/scripts/check_resolution_choice.py
+      - name: two instructions joined by 'and' are independent steps (Core 423.4)
+        run: python3 skill/scripts/check_sequence_steps.py
+      - name: target counts and two target slots, held where the targets are chosen (Core 355.8, 355.13)
+        run: python3 skill/scripts/check_target_counts.py
+      - name: an instruction its controller may perform, decided as it resolves (Core 355.12)
+        run: python3 skill/scripts/check_optional_instruction.py
+      - name: watched triggers - one per stunned enemy, one per discard batch (Core 383.3.a)
+        run: python3 skill/scripts/check_watch_each_and_discard.py
+      - name: player referent bound to a reveal (Sabotage)
+        run: python3 skill/scripts/check_player_ref_and_reveal.py
+      - name: Discard chosen by the caster from a revealed hand (Mindsplitter)
+        run: python3 skill/scripts/check_discard_from_reveal.py
+      - name: Move to the linked object's battlefield (Zenith Blade)
+        run: python3 skill/scripts/check_linked_battlefield_move.py
+      - name: Chosen unit's Might over a targeted battlefield, then moved there (Stormbringer)
+        run: python3 skill/scripts/check_selected_might_area.py
+      - name: Doubling a unit's Might is a snapshot (Last Stand)
+        run: python3 skill/scripts/check_might_snapshot_double.py
+      - name: Target's controller replaces the instruction (Shakedown)
+        run: python3 skill/scripts/check_unless_choice.py
+      - name: Pay any amount as it resolves (Bullet Time)
+        run: python3 skill/scripts/check_pay_any_amount.py
+      - name: Keyword aura only where absent (Spirit's Refuge)
+        run: python3 skill/scripts/check_keyword_aura_if_absent.py
+      - name: Delayed triggers waiting for an event this turn (Guillotine, Imperial Decree)
+        run: python3 skill/scripts/check_delayed_event_watch.py
+      - name: Ready each unit whose buff was spent (Overt Operation)
+        run: python3 skill/scripts/check_linked_each.py
+      - name: Buffs give an additional Might this turn (Stand United)
+        run: python3 skill/scripts/check_buff_bonus_might.py
+      - name: Deathknell triggers an additional time, order-independent over simultaneous deaths (Karthus)
+        run: python3 skill/scripts/check_deathknell_extra.py
+      - name: a death trigger's my battlefield, noted as it died (Kog'Maw)
+        run: python3 skill/scripts/check_noted_battlefield.py
+      - name: Reflexive trigger after a Move (package 11, Dragon's Rage): own Chain item, target and Deflect at finalization
+        run: python3 skill/scripts/check_reflexive_move.py
+      - name: Play trigger met on a Battlefield and a Move to here (package 11, Blitzcrank - Impassive)
+        run: python3 skill/scripts/check_play_to_battlefield_move_here.py
+      - name: A tied combat recalls all units (package 11, Symbol of the Solari)
+        run: python3 skill/scripts/check_combat_tie_recall_all.py
+      - name: Two Moves that swap places (package 11, Tideturner)
+        run: python3 skill/scripts/check_swap_locations.py
+      - name: A count of the revealed cards and recycling them (package 11, Teemo - Strategist)
+        run: python3 skill/scripts/check_revealed_count.py
+      - name: A trigger on leaving the board (package 11, Treasure Trove)
+        run: python3 skill/scripts/check_leave_board_trigger.py
+      - name: Additional turns and a spell that banishes itself (package 11, Time Warp)
+        run: python3 skill/scripts/check_additional_turn.py
+      - name: A revealed rune and one Reflexive Trigger per Domain (package 11, Twisted Fate)
+        run: python3 skill/scripts/check_revealed_domain.py
+      - name: Restrictions while a permanent is at a Battlefield (package 11, Mageseeker Warden)
+        run: python3 skill/scripts/check_battlefield_restrictions.py
+      - name: Taking control of a permanent (package 11, Possession)
+        run: python3 skill/scripts/check_gain_control.py
+      - name: Control until the end of the turn, ended by its delayed trigger (set 2 A3, Hostile Takeover; Core 479.2.a, 359.3.e.16)
+        run: python3 skill/scripts/check_hostile_takeover.py
+      - name: Control while the source stays on the board (set 2 A3, Akshan - Mischievous; Core 359.3.e.16, 719.5)
+        run: python3 skill/scripts/check_akshan_mischievous.py
+      - name: printed statics work once a card is played
+        run: python3 skill/scripts/check_printed_statics.py
+      - name: Activating the conquer effects of units at a Battlefield (package 11, Reckoner's Arena)
+        run: python3 skill/scripts/check_activate_conquer.py
+      - name: Activating an [Exhaust] ability had from another permanent (package 11, Heimerdinger)
+        run: python3 skill/scripts/check_copied_abilities.py
+      - name: Each player banishes one looked-at card, then plays it (package 11, Promising Future)
+        run: python3 skill/scripts/check_look_banish_play.py
+      - name: Gaining control of a spell and making new choices for it (package 11, Mystic Reversal)
+        run: python3 skill/scripts/check_spell_control.py
+      - name: Choices of what is played from facedown, at that battlefield (package 12)
+        run: python3 skill/scripts/check_facedown_play_effect.py
+      - name: Facedown cards an opponent's permanent keeps from being revealed (package 12, Noxus Saboteur)
+        run: python3 skill/scripts/check_hidden_reveal_restriction.py
+      - name: A conquer counting the excess Combat Damage assigned (package 12, Tryndamere - Barbarian)
+        run: python3 skill/scripts/check_assigned_excess.py
+      - name: Modes not chosen this turn, per object and player (package 12, Udyr - Wildman)
+        run: python3 skill/scripts/check_modes_not_chosen.py
+      - name: Executed Core and rule numbering, apart (package 12)
+        run: python3 skill/scripts/check_semantics_version.py
+      - name: Ending the Main Phase is its own action (package 13, C2)
+        run: python3 skill/scripts/check_end_main_phase.py
+      - name: Action space closure: kinds, declaration fields, action key (package 13, C2)
+        run: python3 skill/scripts/check_action_space.py
+      - name: Enumerator against the engine's own acceptance (package 13, C2)
+        run: python3 skill/scripts/check_action_differential.py
+      - name: play and activation as full declarations
+        run: python3 skill/scripts/check_play_space.py
+      - name: per-state completeness receipt
+        run: python3 skill/scripts/check_state_receipt.py
+      - name: Game loop: dispatch and the Core 319 Cleanups (package 14)
+        run: python3 skill/scripts/check_game_loop.py
+      - name: Decision space: every procedure point decision and its options (package 14)
+        run: python3 skill/scripts/check_decision_space.py
+      - name: Action certificate: a state's actions certified whole for each player (package 15)
+        run: python3 skill/scripts/check_action_certificate.py
+      - name: Catalogued objects are played as their record says (package 13, C2)
+        run: python3 skill/scripts/check_catalogued_declarations.py
+      - name: The closed environment's catalogue (package 13, C2)
+        run: python3 skill/scripts/check_closed_environment.py
+      - name: discard to return this from the trash (Super Mega Death Rocket!)
+        run: python3 skill/scripts/check_trigger_discard_return_self.py
+      - name: recycle up to N cards from trashes (Forge of the Future)
+        run: python3 skill/scripts/check_recycle_from_trashes.py
+      - name: Hide cost basis: alternative Energy or ignoring costs (Teemo, Guerilla Warfare)
+        run: python3 skill/scripts/check_hide_cost_basis.py
+      - name: Owned tagged unit to hand
+        run: python3 skill/scripts/check_owned_tagged_unit_to_hand.py
+      - name: Return gear, unit or facedown card
+        run: python3 skill/scripts/check_return_gear_unit_or_facedown.py
+      - name: Target group requirement
+        run: python3 skill/scripts/check_target_group.py
+      - name: Replacement cost
+        run: python3 skill/scripts/check_replacement_cost.py
+      - name: Battlefield here
+        run: python3 skill/scripts/check_battlefield_here.py
+      - name: source in one slot of a Unit pair
+        run: python3 skill/scripts/check_source_pair_damage.py
+      - name: a card's own Energy reduction read off the board - highest Might, a death this turn (Core 356.4, 429.1)
+        run: python3 skill/scripts/check_cost_from_board.py
+      - name: opponents can't play cards this turn - refuses their card plays, not their abilities (Core 054.1, 052)
+        run: python3 skill/scripts/check_play_prohibition.py
+      - name: a linked 'then move it to a battlefield' - same object, skipped with an ignored earlier instruction (Core 359.3.e.14.a)
+        run: python3 skill/scripts/check_linked_move.py
+      - name: a permanent's granted play permission - friendly units to open battlefields (Core 355.2.b, 170.11.c)
+        run: python3 skill/scripts/check_granted_play_permission.py
+      - name: split damage - Targets at finalization capped by the damage, the division at resolution (Core 355.14)
+        run: python3 skill/scripts/check_split_damage.py
+      - name: a state a target or a set must be in, buffs over several objects, here / at-a-battlefield conditions (Core 415.2, 416.2, 142, 355.13, 427.1, 383.2.a.1)
+        run: python3 skill/scripts/check_state_predicates_and_buff_sets.py
+      - name: per-player iteration - each player in Turn Order, their own choices, groups and options (Core 303.2.a, 355.10.e, 412.1)
+        run: python3 skill/scripts/check_each_player.py
+      - name: a granted Temporary with no duration on a unit at a battlefield or a gear (Core 816, 801.3.a.3)
+        run: python3 skill/scripts/check_granted_temporary.py
+      - name: a Beginning Phase trigger's own condition - a facedown card at a battlefield (Core 383.2.a.1)
+        run: python3 skill/scripts/check_phase_trigger_condition.py
+      - name: granted Assault (Core 807.2, Cleave)
+        run: python3 skill/scripts/check_grant_assault.py
+      - name: linked instructions - its controller / owner / Might / Energy cost (Core 359.3.e.14)
+        run: python3 skill/scripts/check_linked_references.py
+      - name: the next spell / unit you play this turn (Core 391.4, 392)
+        run: python3 skill/scripts/check_next_card_effects.py
+      - name: draw N for each of your Mighty units (Core 708, 710)
+        run: python3 skill/scripts/check_draw_per_each.py
+      - name: When I'm played and when I conquer - one ability, a Play and a Conquer condition
+        run: python3 skill/scripts/check_played_and_conquer_trigger.py
+      - name: This enters exhausted - a printed entry replacement (Core 369.3)
+        run: python3 skill/scripts/check_enters_exhausted.py
+      - name: When you play a [Mighty] unit - the played Unit's current Might (Core 708, 710)
+        run: python3 skill/scripts/check_mighty_watch.py
+      - name: Universal Power - [Add] [A] pays a Power cost of any Domain (Core 135.2.e.5.b, 163.2.b)
+        run: python3 skill/scripts/check_universal_power.py
+      - name: When you kill a stunned enemy unit - who is responsible for a kill (Core 412.4, 429.5)
+        run: python3 skill/scripts/check_kill_responsibility.py
+      - name: stun.v1 (DP-94, Core 424)
+        run: python3 skill/scripts/check_stun.py
+      - name: occupied_enemy_battlefield (DP-95, Core 355.2)
+        run: python3 skill/scripts/check_play_destination.py
+      - name: move_restriction.v1 (DP-96, Core 359.3.e.6)
+        run: python3 skill/scripts/check_move_restriction.py
+      - name: state-assumption.v1 (S-01, the minimum state builder)
+        run: python3 skill/scripts/check_state_builder.py
+      - name: fact-ledger.v1 (S-02, no mechanical claim without a source)
+        run: python3 skill/scripts/check_fact_ledger.py
+      - name: consultation-run.v1 (S-03, one command over the five engine entries)
+        run: python3 skill/scripts/check_rule_consult_command.py
+      - name: rules index locator integrity (I-01, two-column pairing)
+        run: python3 skill/scripts/check_rules_index_integrity.py
+      - name: source-semantic-bindings.v1 (T-02, a rule claim is a registered reading)
+        run: python3 skill/scripts/check_source_semantic_bindings.py
+      - name: judge-corpus.v1 (S-04, the corpus contract and its quotas)
+        run: python3 skill/scripts/check_judge_corpus.py
+      - name: withheld output (a corpus gate run directly prints no question's details)
+        run: python3 skill/scripts/check_withheld_output.py
+      - name: deck-coach-corpus.v1 (S-05, two claim classes kept apart)
+        run: python3 skill/scripts/check_deck_coach_corpus.py
+
+      # Renders every engine-check.v1 outcome through the real viewer in a
+      # minimal DOM. `node --check` would pass a viewer that had quietly lost
+      # the authority triple or grown a control that makes a decision.
+      - name: Shared engine-check viewer fixtures, rendering, and read-only invariants
+        run: python3 skill/scripts/check_engine_check_view.py
+
+      - name: Rule Consult static prototype contract
+        run: python3 skill/scripts/check_rule_consult_prototype.py
+
+      - name: Shared prototype visual and bilingual contract
+        run: python3 skill/scripts/check_prototype_ui.py
+
+      - name: Local official rules bootstrap contract (no PDF download)
+        run: python3 skill/scripts/check_rules_bootstrap.py
+
+      # The refresh tool's value is what it refuses: it cannot write outside the
+      # git-ignored report directory and cannot update its own baseline.
+      - name: Source-registry refresh tooling path guard and offline diff
+        run: python3 skill/scripts/check_refresh_sources.py
+
+      # Match Analyst is implemented as a development preview and not routed. This
+      # validates the corpus it is held to, and fails if the mode gets routed
+      # without the activation gate in its product spec.
+      - name: Match Analyst example logs and uncertainty fixtures
+        run: python3 skill/scripts/check_match_analyst_fixtures.py
+
+      - name: Match Analyst analysis, review and commentary over the fixture logs
+        run: python3 skill/scripts/check_match_analyst.py
+
+      - name: Rift Atlas bridge contract (offline, no upstream fetch)
+        run: python3 skill/scripts/check_riftatlas_bridge.py
+
+      - name: Off-cwd portability (same checks, run from /tmp by absolute path)
+        run: |
+          REPO="$GITHUB_WORKSPACE"
+          cd "$(mktemp -d)"
+          python3 "$REPO/skill/scripts/check_data_integrity.py"
+          python3 "$REPO/skill/scripts/check_links.py"
+          python3 "$REPO/skill/scripts/check_legend_packets.py"
+          python3 "$REPO/skill/scripts/check_deck_primer.py"
+          python3 "$REPO/skill/scripts/check_readme_sync.py"
+          python3 "$REPO/skill/scripts/check_readme_connection_claims.py"
+          python3 "$REPO/skill/scripts/check_deck_coach.py"
+          python3 "$REPO/skill/scripts/check_card_behavior_coverage.py"
+          python3 "$REPO/skill/scripts/check_r3_pack_selection.py"
+          python3 "$REPO/skill/scripts/check_deck_coach_prototype.py"
+          python3 "$REPO/skill/scripts/check_tier2_freshness.py"
+          python3 "$REPO/skill/scripts/check_tournament_lists.py"
+          python3 "$REPO/skill/scripts/check_p2a_protocol.py"
+          python3 "$REPO/skill/scripts/check_p2a_prototype.py"
+          python3 "$REPO/skill/scripts/check_rule_consult.py"
+          python3 "$REPO/skill/scripts/check_rules_index.py"
+          python3 "$REPO/skill/scripts/check_rules_core.py"
+          python3 "$REPO/skill/scripts/check_effect_ir.py"
+          python3 "$REPO/skill/scripts/check_effect_ir_properties.py"
+          python3 "$REPO/skill/scripts/check_resolution_bridge.py"
+          python3 "$REPO/skill/scripts/check_engine_check.py"
+          python3 "$REPO/skill/scripts/check_engine_check_cli.py"
+          python3 "$REPO/skill/scripts/check_capability_manifest.py"
+          python3 "$REPO/skill/scripts/check_legal_action.py"
+          python3 "$REPO/skill/scripts/check_r5a_report.py"
+          python3 "$REPO/skill/scripts/check_r3_inventory.py"
+          python3 "$REPO/skill/scripts/check_r3a1_ledger.py"
+          python3 "$REPO/skill/scripts/check_deck_coach_engine_intake.py"
+          python3 "$REPO/skill/scripts/check_engine_decisions.py"
+          python3 "$REPO/skill/scripts/check_play_transaction.py"
+          python3 "$REPO/skill/scripts/check_zone_ops.py"
+          python3 "$REPO/skill/scripts/check_linked_predicates.py"
+          python3 "$REPO/skill/scripts/check_r3a1_programs.py"
+          python3 "$REPO/skill/scripts/check_op_dispatch.py"
+          python3 "$REPO/skill/scripts/check_permanent_play.py"
+          python3 "$REPO/skill/scripts/check_trigger_finalization.py"
+          python3 "$REPO/skill/scripts/check_trigger_cost.py"
+          python3 "$REPO/skill/scripts/check_limited_play.py"
+          python3 "$REPO/skill/scripts/check_limited_play_self.py"
+          python3 "$REPO/skill/scripts/check_limited_play_deck.py"
+          python3 "$REPO/skill/scripts/check_effect_victory.py"
+          python3 "$REPO/skill/scripts/check_damage_prevention.py"
+          python3 "$REPO/skill/scripts/check_option_branch.py"
+          python3 "$REPO/skill/scripts/check_owner_play.py"
+          python3 "$REPO/skill/scripts/check_raise_might.py"
+          python3 "$REPO/skill/scripts/check_next_spell_bonus.py"
+          python3 "$REPO/skill/scripts/check_chain_leave_recycle.py"
+          python3 "$REPO/skill/scripts/check_opponent_move_watch.py"
+          python3 "$REPO/skill/scripts/check_buff_count.py"
+          python3 "$REPO/skill/scripts/check_seen_banish.py"
+          python3 "$REPO/skill/scripts/check_ready_buff_watch.py"
+          python3 "$REPO/skill/scripts/check_conquer_unit_count.py"
+          python3 "$REPO/skill/scripts/check_end_of_turn_at_battlefield.py"
+          python3 "$REPO/skill/scripts/check_counter_target.py"
+          python3 "$REPO/skill/scripts/check_target_state_otherwise.py"
+          python3 "$REPO/skill/scripts/check_optional_exhaust_cost.py"
+          python3 "$REPO/skill/scripts/check_paid_additional_cost.py"
+          python3 "$REPO/skill/scripts/check_printed_costs.py"
+          python3 "$REPO/skill/scripts/check_granted_cost_discounts.py"
+          python3 "$REPO/skill/scripts/check_spend_buffs.py"
+          python3 "$REPO/skill/scripts/check_location_ref.py"
+          python3 "$REPO/skill/scripts/check_token_minting.py"
+          python3 "$REPO/skill/scripts/check_watch_wiring.py"
+          python3 "$REPO/skill/scripts/check_play_trigger_timing.py"
+          python3 "$REPO/skill/scripts/check_move_count_and_legend_triggers.py"
+          python3 "$REPO/skill/scripts/check_watch_active_zone.py"
+          python3 "$REPO/skill/scripts/check_chosen_champion.py"
+          python3 "$REPO/skill/scripts/check_move_destination_at_choice.py"
+          python3 "$REPO/skill/scripts/check_trigger_zones.py"
+          python3 "$REPO/skill/scripts/check_trigger_referent.py"
+          python3 "$REPO/skill/scripts/check_bulk_might.py"
+          python3 "$REPO/skill/scripts/check_static_auras.py"
+          python3 "$REPO/skill/scripts/check_keyword_auras.py"
+          python3 "$REPO/skill/scripts/check_conditional_passives.py"
+          python3 "$REPO/skill/scripts/check_conditional_entry.py"
+          python3 "$REPO/skill/scripts/check_stunned_aura.py"
+          python3 "$REPO/skill/scripts/check_granted_entry_state.py"
+          python3 "$REPO/skill/scripts/check_delayed_this_turn.py"
+          python3 "$REPO/skill/scripts/check_object_tags.py"
+          python3 "$REPO/skill/scripts/check_recruit_tokens_here.py"
+          python3 "$REPO/skill/scripts/check_trigger_source_identity.py"
+          python3 "$REPO/skill/scripts/check_selection_granularity.py"
+          python3 "$REPO/skill/scripts/check_grammar_builder_paths.py"
+          python3 "$REPO/skill/scripts/check_contested_invariant.py"
+          python3 "$REPO/skill/scripts/check_assault.py"
+          python3 "$REPO/skill/scripts/check_legend_activation.py"
+          python3 "$REPO/skill/scripts/check_legion.py"
+          python3 "$REPO/skill/scripts/check_vision.py"
+          python3 "$REPO/skill/scripts/check_temporary.py"
+          python3 "$REPO/skill/scripts/check_dynamic_values.py"
+          python3 "$REPO/skill/scripts/check_area_and_bonus.py"
+          python3 "$REPO/skill/scripts/check_turn_steps.py"
+          python3 "$REPO/skill/scripts/check_conditions_and_discard.py"
+          python3 "$REPO/skill/scripts/check_deflect.py"
+          python3 "$REPO/skill/scripts/check_granted_replacement.py"
+          python3 "$REPO/skill/scripts/check_combat_staging.py"
+          python3 "$REPO/skill/scripts/check_combat_characteristics.py"
+          python3 "$REPO/skill/scripts/check_standard_move.py"
+          python3 "$REPO/skill/scripts/check_combat_area_and_mutual.py"
+          python3 "$REPO/skill/scripts/check_combat_damage_assignment.py"
+          python3 "$REPO/skill/scripts/check_combat_resolution.py"
+          python3 "$REPO/skill/scripts/check_combat_review_fix.py"
+          python3 "$REPO/skill/scripts/check_control_resolution.py"
+          python3 "$REPO/skill/scripts/check_showdown_and_board_cleanup.py"
+          python3 "$REPO/skill/scripts/check_scoring_step.py"
+          python3 "$REPO/skill/scripts/check_terminal_state.py"
+          python3 "$REPO/skill/scripts/check_burn_out.py"
+          python3 "$REPO/skill/scripts/check_turn_cycle.py"
+          python3 "$REPO/skill/scripts/check_cleanup_orchestration.py"
+          python3 "$REPO/skill/scripts/check_choice_grammar.py"
+          python3 "$REPO/skill/scripts/check_look_reveal.py"
+          python3 "$REPO/skill/scripts/check_costs_and_activation.py"
+          python3 "$REPO/skill/scripts/check_banish_counter_burn.py"
+          python3 "$REPO/skill/scripts/check_play_sources.py"
+          python3 "$REPO/skill/scripts/check_hidden.py"
+          python3 "$REPO/skill/scripts/check_attachments.py"
+          python3 "$REPO/skill/scripts/check_legends.py"
+          python3 "$REPO/skill/scripts/check_token_catalog.py"
+          python3 "$REPO/skill/scripts/check_continuous_effects.py"
+          python3 "$REPO/skill/scripts/check_conditions.py"
+          python3 "$REPO/skill/scripts/check_keyword_catalog.py"
+          python3 "$REPO/skill/scripts/check_empower_xp.py"
+          python3 "$REPO/skill/scripts/check_buff_decision_target.py"
+          python3 "$REPO/skill/scripts/check_mutual_damage_no_amount.py"
+          python3 "$REPO/skill/scripts/check_selection_binding_engine.py"
+          python3 "$REPO/skill/scripts/check_object_ref_self.py"
+          python3 "$REPO/skill/scripts/check_effect_text_and_copy.py"
+          python3 "$REPO/skill/scripts/check_game_events.py"
+          python3 "$REPO/skill/scripts/check_watchers.py"
+          python3 "$REPO/skill/scripts/check_replacement_grammar.py"
+          python3 "$REPO/skill/scripts/check_cleanup_recall.py"
+          python3 "$REPO/skill/scripts/check_legal_enumeration.py"
+          python3 "$REPO/skill/scripts/check_free_for_all.py"
+          python3 "$REPO/skill/scripts/check_clause_grammar.py"
+          python3 "$REPO/skill/scripts/check_coverage_debt.py"
+          python3 "$REPO/skill/scripts/check_pack_locator.py"
+          python3 "$REPO/skill/scripts/check_evidence_pack.py"
+          python3 "$REPO/skill/scripts/check_clause_splitting.py"
+          python3 "$REPO/skill/scripts/check_deathknell.py"
+          python3 "$REPO/skill/scripts/check_self_cost_reduction.py"
+          python3 "$REPO/skill/scripts/check_accelerate.py"
+          python3 "$REPO/skill/scripts/check_exclude_source.py"
+          python3 "$REPO/skill/scripts/check_card_self_cost.py"
+          python3 "$REPO/skill/scripts/check_modal_clause.py"
+          python3 "$REPO/skill/scripts/check_replacement_subject.py"
+          python3 "$REPO/skill/scripts/check_cost_comparison.py"
+          python3 "$REPO/skill/scripts/check_move_destination.py"
+          python3 "$REPO/skill/scripts/check_battlefield_passives.py"
+          python3 "$REPO/skill/scripts/check_look_session_sets.py"
+          python3 "$REPO/skill/scripts/check_resolution_choice.py"
+          python3 "$REPO/skill/scripts/check_sequence_steps.py"
+          python3 "$REPO/skill/scripts/check_target_counts.py"
+          python3 "$REPO/skill/scripts/check_optional_instruction.py"
+          python3 "$REPO/skill/scripts/check_watch_each_and_discard.py"
+          python3 "$REPO/skill/scripts/check_player_ref_and_reveal.py"
+          python3 "$REPO/skill/scripts/check_discard_from_reveal.py"
+          python3 "$REPO/skill/scripts/check_linked_battlefield_move.py"
+          python3 "$REPO/skill/scripts/check_selected_might_area.py"
+          python3 "$REPO/skill/scripts/check_might_snapshot_double.py"
+          python3 "$REPO/skill/scripts/check_unless_choice.py"
+          python3 "$REPO/skill/scripts/check_pay_any_amount.py"
+          python3 "$REPO/skill/scripts/check_keyword_aura_if_absent.py"
+          python3 "$REPO/skill/scripts/check_delayed_event_watch.py"
+          python3 "$REPO/skill/scripts/check_linked_each.py"
+          python3 "$REPO/skill/scripts/check_buff_bonus_might.py"
+          python3 "$REPO/skill/scripts/check_deathknell_extra.py"
+          python3 "$REPO/skill/scripts/check_noted_battlefield.py"
+          python3 "$REPO/skill/scripts/check_reflexive_move.py"
+          python3 "$REPO/skill/scripts/check_play_to_battlefield_move_here.py"
+          python3 "$REPO/skill/scripts/check_combat_tie_recall_all.py"
+          python3 "$REPO/skill/scripts/check_swap_locations.py"
+          python3 "$REPO/skill/scripts/check_revealed_count.py"
+          python3 "$REPO/skill/scripts/check_leave_board_trigger.py"
+          python3 "$REPO/skill/scripts/check_additional_turn.py"
+          python3 "$REPO/skill/scripts/check_revealed_domain.py"
+          python3 "$REPO/skill/scripts/check_battlefield_restrictions.py"
+          python3 "$REPO/skill/scripts/check_gain_control.py"
+          python3 "$REPO/skill/scripts/check_hostile_takeover.py"
+          python3 "$REPO/skill/scripts/check_akshan_mischievous.py"
+          python3 "$REPO/skill/scripts/check_printed_statics.py"
+          python3 "$REPO/skill/scripts/check_activate_conquer.py"
+          python3 "$REPO/skill/scripts/check_copied_abilities.py"
+          python3 "$REPO/skill/scripts/check_look_banish_play.py"
+          python3 "$REPO/skill/scripts/check_spell_control.py"
+          python3 "$REPO/skill/scripts/check_facedown_play_effect.py"
+          python3 "$REPO/skill/scripts/check_hidden_reveal_restriction.py"
+          python3 "$REPO/skill/scripts/check_assigned_excess.py"
+          python3 "$REPO/skill/scripts/check_modes_not_chosen.py"
+          python3 "$REPO/skill/scripts/check_semantics_version.py"
+          python3 "$REPO/skill/scripts/check_end_main_phase.py"
+          python3 "$REPO/skill/scripts/check_action_space.py"
+          python3 "$REPO/skill/scripts/check_action_differential.py"
+          python3 "$REPO/skill/scripts/check_play_space.py"
+          python3 "$REPO/skill/scripts/check_state_receipt.py"
+          python3 "$REPO/skill/scripts/check_game_loop.py"
+          python3 "$REPO/skill/scripts/check_decision_space.py"
+          python3 "$REPO/skill/scripts/check_action_certificate.py"
+          python3 "$REPO/skill/scripts/check_catalogued_declarations.py"
+          python3 "$REPO/skill/scripts/check_closed_environment.py"
+          python3 "$REPO/skill/scripts/check_trigger_discard_return_self.py"
+          python3 "$REPO/skill/scripts/check_recycle_from_trashes.py"
+          python3 "$REPO/skill/scripts/check_hide_cost_basis.py"
+          python3 "$REPO/skill/scripts/check_owned_tagged_unit_to_hand.py"
+          python3 "$REPO/skill/scripts/check_return_gear_unit_or_facedown.py"
+          python3 "$REPO/skill/scripts/check_target_group.py"
+          python3 "$REPO/skill/scripts/check_replacement_cost.py"
+          python3 "$REPO/skill/scripts/check_battlefield_here.py"
+          python3 "$REPO/skill/scripts/check_source_pair_damage.py"
+          python3 "$REPO/skill/scripts/check_cost_from_board.py"
+          python3 "$REPO/skill/scripts/check_play_prohibition.py"
+          python3 "$REPO/skill/scripts/check_linked_move.py"
+          python3 "$REPO/skill/scripts/check_granted_play_permission.py"
+          python3 "$REPO/skill/scripts/check_split_damage.py"
+          python3 "$REPO/skill/scripts/check_state_predicates_and_buff_sets.py"
+          python3 "$REPO/skill/scripts/check_each_player.py"
+          python3 "$REPO/skill/scripts/check_granted_temporary.py"
+          python3 "$REPO/skill/scripts/check_phase_trigger_condition.py"
+          python3 "$REPO/skill/scripts/check_grant_assault.py"
+          python3 "$REPO/skill/scripts/check_linked_references.py"
+          python3 "$REPO/skill/scripts/check_next_card_effects.py"
+          python3 "$REPO/skill/scripts/check_draw_per_each.py"
+          python3 "$REPO/skill/scripts/check_played_and_conquer_trigger.py"
+          python3 "$REPO/skill/scripts/check_enters_exhausted.py"
+          python3 "$REPO/skill/scripts/check_mighty_watch.py"
+          python3 "$REPO/skill/scripts/check_universal_power.py"
+          python3 "$REPO/skill/scripts/check_kill_responsibility.py"
+          python3 "$REPO/skill/scripts/check_stun.py"
+          python3 "$REPO/skill/scripts/check_play_destination.py"
+          python3 "$REPO/skill/scripts/check_move_restriction.py"
+          python3 "$REPO/skill/scripts/check_state_builder.py"
+          python3 "$REPO/skill/scripts/check_fact_ledger.py"
+          python3 "$REPO/skill/scripts/check_rule_consult_command.py"
+          python3 "$REPO/skill/scripts/check_rules_index_integrity.py"
+          python3 "$REPO/skill/scripts/check_source_semantic_bindings.py"
+          python3 "$REPO/skill/scripts/check_judge_corpus.py"
+          python3 "$REPO/skill/scripts/check_withheld_output.py"
+          python3 "$REPO/skill/scripts/check_deck_coach_corpus.py"
+          python3 "$REPO/skill/scripts/check_engine_check_view.py"
+          python3 "$REPO/skill/scripts/check_rule_consult_prototype.py"
+          python3 "$REPO/skill/scripts/check_prototype_ui.py"
+          python3 "$REPO/skill/scripts/check_rules_bootstrap.py"
+          python3 "$REPO/skill/scripts/check_refresh_sources.py"
+          python3 "$REPO/skill/scripts/check_match_analyst_fixtures.py"
+          python3 "$REPO/skill/scripts/check_match_analyst.py"
+          python3 "$REPO/skill/scripts/check_riftatlas_bridge.py"
+          python3 "$REPO/skill/scripts/check_set2_entries.py"
+          python3 "$REPO/skill/scripts/check_set2_counts.py"
+          python3 "$REPO/skill/scripts/check_set2_costs.py"
+          python3 "$REPO/skill/scripts/check_set2_s4.py"
+          python3 "$REPO/skill/scripts/check_set2_triggers.py"
+          python3 "$REPO/skill/scripts/check_set2_deathknell.py"
+          python3 "$REPO/skill/scripts/check_set2_amounts.py"
+          python3 "$REPO/skill/scripts/check_set2_distinct.py"
+          python3 "$REPO/skill/scripts/check_set2_trash_top.py"
+          python3 "$REPO/skill/scripts/check_set2_hand_to_deck.py"
+          python3 "$REPO/skill/scripts/check_set2_per_there.py"
+          python3 "$REPO/skill/scripts/check_set2_excess.py"
+          python3 "$REPO/skill/scripts/check_set2_keywords_of.py"
+          python3 "$REPO/skill/scripts/check_set2_tokens_here.py"
+          python3 "$REPO/skill/scripts/check_set2_prevent_next.py"
+          python3 "$REPO/skill/scripts/check_set2_rally.py"
+          python3 "$REPO/skill/scripts/check_set2_instead.py"
+          python3 "$REPO/skill/scripts/check_set2_revealed_kind.py"
+          python3 "$REPO/skill/scripts/check_set2_reveal_banish_play.py"
+          python3 "$REPO/skill/scripts/check_set2_play_here_option.py"
+          python3 "$REPO/skill/scripts/check_set2_play_or_hold.py"
+          python3 "$REPO/skill/scripts/check_set2_reveal_draw_looked.py"
+          python3 "$REPO/skill/scripts/check_set2_counted_keywords_and_power_spent.py"
+          python3 "$REPO/skill/scripts/check_set2_played_unit_grant.py"
+          python3 "$REPO/skill/scripts/check_set2_death_and_reveal_preludes.py"
+          python3 "$REPO/skill/scripts/check_set2_counter_chain_item.py"
+          python3 "$REPO/skill/scripts/check_set2_a1_review.py"
+          python3 "$REPO/skill/scripts/check_engine_speedups.py"
+          python3 "$REPO/skill/scripts/check_equipment_text.py"
+          python3 "$REPO/skill/scripts/check_equip.py"
+          python3 "$REPO/skill/scripts/check_quick_draw.py"
+          python3 "$REPO/skill/scripts/check_weaponmaster.py"
+          python3 "$REPO/skill/scripts/check_token_abilities.py"
+          python3 "$REPO/skill/scripts/check_self_cost_counts.py"
+          python3 "$REPO/skill/scripts/check_tag_auras.py"
+          python3 "$REPO/skill/scripts/check_set2_play_watches.py"
+          python3 "$REPO/skill/scripts/check_set2_bonus_damage_text.py"
+          python3 "$REPO/skill/scripts/check_combat_won.py"
+          python3 "$REPO/skill/scripts/check_set2_energy_offers.py"
+          python3 "$REPO/skill/scripts/check_set2_conquer_mighty.py"
+          python3 "$REPO/skill/scripts/check_unchoosable_by_enemies.py"
+          python3 "$REPO/skill/scripts/check_move_to_base_restricted.py"
+          python3 "$REPO/skill/scripts/check_units_not_played_here.py"
+          python3 "$REPO/skill/scripts/check_no_score_before_turn.py"
+          python3 "$REPO/skill/scripts/check_resource_conversion.py"
+          python3 "$REPO/skill/scripts/check_equipment_each_give.py"
+          python3 "$REPO/skill/scripts/check_conquered_only.py"
+          python3 "$REPO/skill/scripts/check_became_mighty.py"
+          python3 "$REPO/skill/scripts/check_targeted_watch.py"
+          python3 "$REPO/skill/scripts/check_cost_not_from_hand.py"
+          python3 "$REPO/skill/scripts/check_ability_used_watch.py"
+          python3 "$REPO/skill/scripts/check_units_here_aura.py"
+          python3 "$REPO/skill/scripts/check_tag_grant.py"
+          python3 "$REPO/skill/scripts/check_attached_this_turn.py"
+          python3 "$REPO/skill/scripts/check_return_cost.py"
+          python3 "$REPO/skill/scripts/check_trigger_return_cost.py"
+          python3 "$REPO/skill/scripts/check_kill_gear_offer.py"
+          python3 "$REPO/skill/scripts/check_one_on_one.py"
+          python3 "$REPO/skill/scripts/check_defend_move_there.py"
+          python3 "$REPO/skill/scripts/check_reflexive_after_play.py"
+          python3 "$REPO/skill/scripts/check_first_conquer.py"
+          python3 "$REPO/skill/scripts/check_distinct_target_group.py"
+          python3 "$REPO/skill/scripts/check_same_location_group.py"
+          python3 "$REPO/skill/scripts/check_unless_pay.py"
+          python3 "$REPO/skill/scripts/check_payment_window_adds.py"
+          python3 "$REPO/skill/scripts/check_move_same_controller.py"
+          python3 "$REPO/skill/scripts/check_score_effects_interchangeable.py"
+          python3 "$REPO/skill/scripts/check_pair_located.py"
+          python3 "$REPO/skill/scripts/check_choose_or_ready_me.py"
+          python3 "$REPO/skill/scripts/check_quick_draw_aura.py"
+          python3 "$REPO/skill/scripts/check_equipment_bonus_double.py"
+          python3 "$REPO/skill/scripts/check_conquer_or_hold.py"
+          python3 "$REPO/skill/scripts/check_effect_text_replacement.py"
+          python3 "$REPO/skill/scripts/check_next_spell_repeat.py"
+          python3 "$REPO/skill/scripts/check_recycle_kind_cost.py"
+          python3 "$REPO/skill/scripts/check_might_per_gear.py"
+          python3 "$REPO/skill/scripts/check_opponents_cant_gain_points.py"
+          python3 "$REPO/skill/scripts/check_play_to_attacking_battlefield.py"
+          python3 "$REPO/skill/scripts/check_repeat_cost_discount.py"
+          python3 "$REPO/skill/scripts/check_first_gear_discount.py"
+          python3 "$REPO/skill/scripts/check_die_in_combat.py"
+          python3 "$REPO/skill/scripts/check_gain_point_chosen.py"
+          python3 "$REPO/skill/scripts/check_revealed_from_deck_add.py"
+          python3 "$REPO/skill/scripts/check_reflexive_trigger_cost.py"
+          python3 "$REPO/skill/scripts/check_either_cost_discount.py"
+          python3 "$REPO/skill/scripts/check_entry_paths.py"
+          python3 "$REPO/skill/scripts/check_power_of_domains.py"
+          python3 "$REPO/skill/scripts/check_cost_control_tag.py"
+          python3 "$REPO/skill/scripts/check_cost_in_combat.py"
+          python3 "$REPO/skill/scripts/check_gear_play_ignoring_energy.py"
+          python3 "$REPO/skill/scripts/check_gold_add_bonus.py"
+          python3 "$REPO/skill/scripts/check_attach_or_detach.py"
+          python3 "$REPO/skill/scripts/check_strike_down.py"
+          python3 "$REPO/skill/scripts/check_conquer_uncontrolled.py"
+          python3 "$REPO/skill/scripts/check_bard_mercurial.py"
+          python3 "$REPO/skill/scripts/check_card_sharp.py"
+          python3 "$REPO/skill/scripts/check_arise.py"
+          python3 "$REPO/skill/scripts/check_no_combat_damage.py"
+          python3 "$REPO/skill/scripts/check_azir_ascendant.py"
+          python3 "$REPO/skill/scripts/check_azir_emperor.py"
+          python3 "$REPO/skill/scripts/check_rumble_hotheaded.py"
+          python3 "$REPO/skill/scripts/check_relentless_pursuit.py"
+          python3 "$REPO/skill/scripts/check_modal_trigger.py"
+          python3 "$REPO/skill/scripts/check_copy_text_and_modes.py"
+          python3 "$REPO/skill/scripts/check_zero_drive.py"
+          python3 "$REPO/skill/scripts/check_linked_object_relation.py"
+          python3 "$REPO/skill/scripts/check_detach_if_equipment.py"
+          python3 "$REPO/skill/scripts/check_play_to_controlled_battlefield.py"
+          python3 "$REPO/skill/scripts/check_cost_per_hold_point.py"
+          python3 "$REPO/skill/scripts/check_attach_self_from_facedown.py"
+          python3 "$REPO/skill/scripts/check_enemy_choices.py"
+          python3 "$REPO/skill/scripts/check_attach_chosen_equipment.py"
+          python3 "$REPO/skill/scripts/check_granted_legend_ability.py"
